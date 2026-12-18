@@ -202,11 +202,7 @@ const server = createServer(async (req, res) => {
       });
       if (!sres.ok) return back("failed");
       const card = rideCard(t.athlete, await sres.json());
-      // Revoke right away — we don't keep anyone's access.
-      fetch("https://www.strava.com/oauth/deauthorize", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${t.access_token}` },
-      }).catch(() => {});
+      // The access token is used once here and never stored; it expires on its own.
       // Hand the card to this rider's browser only. Nothing is stored server-side.
       const nonce = randomBytes(16).toString("base64");
       const html = `<!doctype html><meta charset="utf-8"><title>Loading your card…</title>
