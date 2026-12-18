@@ -9,6 +9,7 @@
 //   STRAVA_CLUB_ID             defaults to 762372
 //   STRAVA_CLUB_WIDGET         optional: the code from the club's "Share > Widgets" embed URL
 //                              (https://www.strava.com/clubs/<id>/latest-rides/<CODE>?show_rides=true)
+//   RIDE_CARD                  set to "on" once Strava allows more than 1 connected athlete
 //   PUBLIC_URL                 e.g. https://web-production-abb25.up.railway.app (for the OAuth redirect)
 //
 // Strava's API agreement (§2.3) only lets us show a rider's data to that rider,
@@ -26,6 +27,8 @@ const PORT = Number(process.env.PORT || 8000);
 const CLUB_ID = process.env.STRAVA_CLUB_ID || "762372";
 const CLIENT_ID = process.env.STRAVA_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET || "";
+// Ride cards stay off until Strava raises the app's athlete limit above 1.
+const RIDE_CARD = Boolean(CLIENT_ID && CLIENT_SECRET && process.env.RIDE_CARD === "on");
 const WIDGET = (process.env.STRAVA_CLUB_WIDGET || "").replace(/[^a-zA-Z0-9]/g, "");
 
 const TYPES = {
@@ -65,7 +68,10 @@ async function stravaToken(body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, ...body }),
   });
-  if (!res.ok) throw new Error(`strava token ${res.status}`);
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`strava token ${res.status}: ${detail}`);
+  }
   return res.json();
 }
 
@@ -77,7 +83,7 @@ async function clubAccessToken() {
 }
 
 async function getClub() {
-  const base = { club_id: CLUB_ID, widget: WIDGET || null, connect: Boolean(CLIENT_ID && CLIENT_SECRET) };
+  const base = { club_id: CLUB_ID, widget: WIDGET || null, connect: RIDE_CARD };
   if (!CLIENT_ID || !CLIENT_SECRET || !token.refresh) return { ...base, live: false };
   if (clubCache.data && Date.now() - clubCache.at < 60 * 60 * 1000) return clubCache.data;
   try {
@@ -171,7 +177,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/auth/strava") {
-      if (!CLIENT_ID) return send(res, 302, "", { Location: "/#card" });
+      if (!RIDE_CARD) return send(res, 302, "", { Location: "/#card" });
       const state = randomBytes(16).toString("hex");
       const q = new URLSearchParams({
         client_id: CLIENT_ID,
@@ -200,13 +206,12 @@ const server = createServer(async (req, res) => {
       const sres = await fetch(`https://www.strava.com/api/v3/athletes/${t.athlete.id}/stats`, {
         headers: { Authorization: `Bearer ${t.access_token}` },
       });
-      if (!sres.ok) return back("failed");
+      if (!sres.ok) {
+        console.error("ride card stats failed:", sres.status, (await sres.text().catch(() => "")).slice(0, 300));
+        return back("failed");
+      }
       const card = rideCard(t.athlete, await sres.json());
-      // Revoke right away — we don't keep anyone's access.
-      fetch("https://www.strava.com/oauth/deauthorize", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${t.access_token}` },
-      }).catch(() => {});
+      // The access token is used once here and never stored; it expires on its own.
       // Hand the card to this rider's browser only. Nothing is stored server-side.
       const nonce = randomBytes(16).toString("base64");
       const html = `<!doctype html><meta charset="utf-8"><title>Loading your card…</title>
@@ -222,7 +227,7 @@ const server = createServer(async (req, res) => {
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
     return serveStatic(req, res, url.pathname);
   } catch (err) {
-    console.error(err);
+    console.error(`${url.pathname} error:`, err.message);
     if (url.pathname.startsWith("/auth/")) return send(res, 302, "", { Location: "/?card=failed#card" });
     return send(res, 500, "Something went wrong");
   }
