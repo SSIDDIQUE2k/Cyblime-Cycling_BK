@@ -44,9 +44,7 @@ export default function BlogPost() {
   });
 
   const incrementViewMutation = useMutation({
-    mutationFn: () => base44.entities.BlogPost.update(post.id, {
-      view_count: (post.view_count || 0) + 1
-    }),
+    mutationFn: () => base44.rpc('increment_blog_view', { post_id: post.id }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['blogPost', postId] });
       queryClient.invalidateQueries({ queryKey: ['blogPosts'] });

@@ -8,7 +8,6 @@ import {
   Target,
   Calendar,
   TrendingUp,
-  Award,
   CheckCircle2,
   Clock,
   Users,
@@ -200,11 +199,7 @@ export default function Challenges() {
 
   const joinChallengeMutation = useMutation({
     mutationFn: async (challenge) => {
-      if (challenge.participant_count !== undefined) {
-        await base44.entities.Challenge.update(challenge.id, {
-          participant_count: (challenge.participant_count || 0) + 1
-        });
-      }
+      await base44.rpc('join_challenge', { challenge_id: challenge.id });
       return challenge;
     },
     onSuccess: (challenge) => {

@@ -4,10 +4,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Users, Trophy, Plus, Check, X } from "lucide-react";
+import { Users, Trophy, Plus, Check } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function TeamChallenges({ user }) {
@@ -32,11 +31,7 @@ export default function TeamChallenges({ user }) {
 
   const joinTeamMutation = useMutation({
     mutationFn: async (teamId) => {
-      const team = teamChallenges.find(t => t.id === teamId);
-      const updatedMembers = [...(team.team_members || []), user.email];
-      return await base44.entities.TeamChallenge.update(teamId, {
-        team_members: updatedMembers
-      });
+      return await base44.rpc('join_team', { team_id: teamId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['teamChallenges'] });

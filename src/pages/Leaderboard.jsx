@@ -2,10 +2,10 @@ import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { motion } from "framer-motion";
-import { Trophy, Medal, Crown, TrendingUp, Calendar, Map, Award } from "lucide-react";
+import { Trophy, Medal, Crown, TrendingUp, Award } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const LeaderboardCard = ({ rank, user, points, level, badges, metric }) => {
   const getRankIcon = () => {
