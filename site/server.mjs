@@ -68,7 +68,10 @@ async function stravaToken(body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, ...body }),
   });
-  if (!res.ok) throw new Error(`strava token ${res.status}`);
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`strava token ${res.status}: ${detail}`);
+  }
   return res.json();
 }
 
@@ -203,7 +206,10 @@ const server = createServer(async (req, res) => {
       const sres = await fetch(`https://www.strava.com/api/v3/athletes/${t.athlete.id}/stats`, {
         headers: { Authorization: `Bearer ${t.access_token}` },
       });
-      if (!sres.ok) return back("failed");
+      if (!sres.ok) {
+        console.error("ride card stats failed:", sres.status, (await sres.text().catch(() => "")).slice(0, 300));
+        return back("failed");
+      }
       const card = rideCard(t.athlete, await sres.json());
       // The access token is used once here and never stored; it expires on its own.
       // Hand the card to this rider's browser only. Nothing is stored server-side.
@@ -221,7 +227,7 @@ const server = createServer(async (req, res) => {
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
     return serveStatic(req, res, url.pathname);
   } catch (err) {
-    console.error(err);
+    console.error(`${url.pathname} error:`, err.message);
     if (url.pathname.startsWith("/auth/")) return send(res, 302, "", { Location: "/?card=failed#card" });
     return send(res, 500, "Something went wrong");
   }
