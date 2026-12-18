@@ -1,39 +1,7 @@
-# Git
 .git
-.gitignore
-
-# Python
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.Python
+node_modules
 .venv
-venv/
-.env
-env/
-
-# Django
-db.sqlite3
-*.log
-media/
-
-# Node.js
-node_modules/
-npm-debug.log*
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# macOS
-.DS_Store
-
-# Documentation
-*.md
-!README.md
-
-# Local development
-staticfiles/
+venv
+media
+staticfiles
+dist
