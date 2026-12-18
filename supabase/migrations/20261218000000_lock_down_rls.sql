@@ -16,6 +16,32 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
+-- 0. Columns the app uses but the live DB may be missing
+-- ---------------------------------------------------------------------
+DO $$ BEGIN
+  IF to_regclass('public.team_challenges') IS NOT NULL THEN
+    ALTER TABLE public.team_challenges ADD COLUMN IF NOT EXISTS team_members text[] DEFAULT '{}';
+  END IF;
+  IF to_regclass('public.challenges') IS NOT NULL THEN
+    ALTER TABLE public.challenges ADD COLUMN IF NOT EXISTS participant_count integer DEFAULT 0;
+  END IF;
+  IF to_regclass('public.blog_posts') IS NOT NULL THEN
+    ALTER TABLE public.blog_posts ADD COLUMN IF NOT EXISTS view_count integer DEFAULT 0;
+    ALTER TABLE public.blog_posts ADD COLUMN IF NOT EXISTS published boolean DEFAULT true;
+  END IF;
+  IF to_regclass('public.forum_posts') IS NOT NULL THEN
+    ALTER TABLE public.forum_posts ADD COLUMN IF NOT EXISTS reply_count integer DEFAULT 0;
+    ALTER TABLE public.forum_posts ADD COLUMN IF NOT EXISTS last_activity timestamptz DEFAULT now();
+  END IF;
+  IF to_regclass('public.events') IS NOT NULL THEN
+    ALTER TABLE public.events ADD COLUMN IF NOT EXISTS status text DEFAULT 'published';
+  END IF;
+  IF to_regclass('public.routes') IS NOT NULL THEN
+    ALTER TABLE public.routes ADD COLUMN IF NOT EXISTS is_public boolean DEFAULT true;
+  END IF;
+END $$;
+
+-- ---------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.current_email()
@@ -225,9 +251,6 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   UPDATE public.blog_posts SET view_count = coalesce(view_count, 0) + 1
   WHERE id = post_id AND published = true;
 $$;
-
--- schema.sql never had this column, so "Join challenge" was saving nothing.
-ALTER TABLE public.challenges ADD COLUMN IF NOT EXISTS participant_count integer DEFAULT 0;
 
 CREATE OR REPLACE FUNCTION public.join_challenge(challenge_id uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
