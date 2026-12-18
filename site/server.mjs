@@ -9,6 +9,7 @@
 //   STRAVA_CLUB_ID             defaults to 762372
 //   STRAVA_CLUB_WIDGET         optional: the code from the club's "Share > Widgets" embed URL
 //                              (https://www.strava.com/clubs/<id>/latest-rides/<CODE>?show_rides=true)
+//   RIDE_CARD                  set to "on" once Strava allows more than 1 connected athlete
 //   PUBLIC_URL                 e.g. https://web-production-abb25.up.railway.app (for the OAuth redirect)
 //
 // Strava's API agreement (§2.3) only lets us show a rider's data to that rider,
@@ -26,6 +27,8 @@ const PORT = Number(process.env.PORT || 8000);
 const CLUB_ID = process.env.STRAVA_CLUB_ID || "762372";
 const CLIENT_ID = process.env.STRAVA_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET || "";
+// Ride cards stay off until Strava raises the app's athlete limit above 1.
+const RIDE_CARD = Boolean(CLIENT_ID && CLIENT_SECRET && process.env.RIDE_CARD === "on");
 const WIDGET = (process.env.STRAVA_CLUB_WIDGET || "").replace(/[^a-zA-Z0-9]/g, "");
 
 const TYPES = {
@@ -77,7 +80,7 @@ async function clubAccessToken() {
 }
 
 async function getClub() {
-  const base = { club_id: CLUB_ID, widget: WIDGET || null, connect: Boolean(CLIENT_ID && CLIENT_SECRET) };
+  const base = { club_id: CLUB_ID, widget: WIDGET || null, connect: RIDE_CARD };
   if (!CLIENT_ID || !CLIENT_SECRET || !token.refresh) return { ...base, live: false };
   if (clubCache.data && Date.now() - clubCache.at < 60 * 60 * 1000) return clubCache.data;
   try {
@@ -171,7 +174,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/auth/strava") {
-      if (!CLIENT_ID) return send(res, 302, "", { Location: "/#card" });
+      if (!RIDE_CARD) return send(res, 302, "", { Location: "/#card" });
       const state = randomBytes(16).toString("hex");
       const q = new URLSearchParams({
         client_id: CLIENT_ID,
