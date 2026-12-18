@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyblime Cycling Club · Brooklyn</title>
+  <meta name="description" content="A Brooklyn cycling club for riders of every level. Ride with us, find the club on Strava, and get your own ride card.">
+  <meta name="theme-color" content="#2a2e33">
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="Cyblime Cycling Club home">
+      <img src="/img/logo.png" alt="" width="56" height="56">
+      <span>Cyblime Cycling Club</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#pulse">The club</a>
+      <a href="#card">Your ride card</a>
+      <a href="#how">How we ride</a>
+      <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the pedal toy -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Ride<br>Brooklyn<br>with us</h1>
+        <p>Cyblime is a Brooklyn cycling club for every kind of rider: first group ride, hundredth century, or somewhere in between. We roll out together and nobody gets dropped.</p>
+        <div class="hero-actions">
+          <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join the club on Strava</a>
+          <a class="btn btn-line" href="#card">Make your ride card</a>
+        </div>
+      </div>
+
+      <figure class="loop" aria-labelledby="loop-cap">
+        <svg class="loop-map" viewBox="0 0 400 470" role="img" aria-label="A stylized Prospect Park loop with a rider moving around it as you pedal">
+          <defs>
+            <pattern id="grass" width="10" height="10" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#3a7d4f" opacity=".5"/>
+            </pattern>
+          </defs>
+          <path class="park-base" d="M196 20 C276 18 336 52 352 120 C366 182 360 236 372 300 C386 372 340 444 252 452 C170 460 84 448 50 384 C22 330 46 270 42 214 C38 150 40 86 92 50 C122 30 156 21 196 20 Z"/>
+          <path class="park" d="M196 20 C276 18 336 52 352 120 C366 182 360 236 372 300 C386 372 340 444 252 452 C170 460 84 448 50 384 C22 330 46 270 42 214 C38 150 40 86 92 50 C122 30 156 21 196 20 Z" fill="url(#grass)"/>
+          <path id="lake" d="M150 330 C186 304 246 316 262 352 C274 384 232 410 190 404 C150 398 120 360 150 330 Z" fill="#1e9db0" opacity=".55"/>
+          <path id="route" class="route" d="M196 44 C266 42 318 72 330 128 C342 184 336 238 348 298 C360 360 322 424 250 430 C176 436 100 426 72 372 C50 330 70 274 66 218 C62 160 64 100 108 70 C134 52 162 45 196 44 Z"/>
+          <path class="route-done" id="route-done" d="M196 44 C266 42 318 72 330 128 C342 184 336 238 348 298 C360 360 322 424 250 430 C176 436 100 426 72 372 C50 330 70 274 66 218 C62 160 64 100 108 70 C134 52 162 45 196 44 Z"/>
+          <g id="rider" class="rider">
+            <circle r="13" fill="#f2642d"/>
+            <circle r="5" fill="#f7f7f2"/>
+          </g>
+          <text x="200" y="250" class="map-label">Prospect Park</text>
+          <text x="198" y="365" class="map-label small">The Lake</text>
+        </svg>
+
+        <div class="pedal">
+          <button class="crank" id="crank" type="button" aria-describedby="loop-cap">
+            <svg viewBox="-60 -60 120 120" aria-hidden="true">
+              <g id="ring">
+                <circle r="50" class="ring-teeth"/>
+                <circle r="42" class="ring-body"/>
+                <g class="spokes">
+                  <rect x="-3" y="-40" width="6" height="80" rx="3"/>
+                  <rect x="-3" y="-40" width="6" height="80" rx="3" transform="rotate(72)"/>
+                  <rect x="-3" y="-40" width="6" height="80" rx="3" transform="rotate(144)"/>
+                  <rect x="-3" y="-40" width="6" height="80" rx="3" transform="rotate(216)"/>
+                  <rect x="-3" y="-40" width="6" height="80" rx="3" transform="rotate(288)"/>
+                </g>
+                <rect class="arm" x="-6" y="-6" width="12" height="62" rx="6"/>
+                <rect class="pedal-block" x="-14" y="50" width="28" height="10" rx="3"/>
+                <circle r="9" class="hub"/>
+              </g>
+            </svg>
+            <span class="sr">Pedal</span>
+          </button>
+          <div class="odo" aria-live="polite">
+            <p class="odo-miles"><span id="miles">0.00</span> mi</p>
+            <p class="odo-note" id="odo-note">Spin the crank to ride a lap</p>
+          </div>
+        </div>
+        <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles.</figcaption>
+      </figure>
+    </section>
+
+    <!-- CLUB PULSE: live club data from Strava -->
+    <section class="pulse" id="pulse" aria-labelledby="pulse-title">
+      <div class="pulse-head">
+        <h2 id="pulse-title">The club, live from Strava</h2>
+        <p class="pulse-count" id="pulse-count">Every ride our members log shows up in the club on Strava.</p>
+      </div>
+      <div class="widgets" id="widgets" hidden>
+        <iframe id="w-summary" title="Cyblime club weekly summary on Strava" loading="lazy" height="160" scrolling="no"></iframe>
+        <iframe id="w-rides" title="Latest Cyblime club rides on Strava" loading="lazy" height="454" scrolling="no"></iframe>
+      </div>
+      <div class="pulse-empty" id="pulse-empty">
+        <p>Want to see who's riding this week? It's all on the club page.</p>
+        <a class="btn btn-dark" href="https://www.strava.com/clubs/762372" rel="noopener">See this week's rides on Strava</a>
+      </div>
+      <p class="powered">Club data powered by Strava</p>
+    </section>
+
+    <!-- YOUR RIDE CARD: personal stats, shown only to that rider -->
+    <section class="cardsec" id="card" aria-labelledby="card-title">
+      <div class="card-copy">
+        <h2 id="card-title">Your ride card</h2>
+        <p>Connect Strava and we'll print your year on a race bib: miles, climbing, longest ride. It's built in your browser and only you can see it. We don't save your stats or keep access to your account.</p>
+        <p class="card-msg" id="card-msg" role="status"></p>
+        <div class="card-actions">
+          <a class="btn btn-strava" id="connect" href="/auth/strava">Connect with Strava</a>
+          <button class="btn btn-line-dark" id="clear" type="button" hidden>Clear my card</button>
+        </div>
+      </div>
+
+      <article class="bib" id="bib" aria-label="Ride card">
+        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+        <header class="bib-top">
+          <img src="/img/logo.png" alt="" width="64" height="64">
+          <p><span id="bib-year">2026</span> Brooklyn</p>
+        </header>
+        <p class="bib-number" id="bib-number">???</p>
+        <p class="bib-unit" id="bib-unit">miles this year</p>
+        <p class="bib-name" id="bib-name">Your name here</p>
+        <dl class="bib-stats">
+          <div><dt>Rides</dt><dd id="s-rides">–</dd></div>
+          <div><dt>Climbing</dt><dd id="s-climb">–</dd></div>
+          <div><dt>Hours</dt><dd id="s-hours">–</dd></div>
+          <div><dt>Longest ride</dt><dd id="s-long">–</dd></div>
+          <div><dt>Biggest climb</dt><dd id="s-big">–</dd></div>
+          <div><dt>All-time miles</dt><dd id="s-all">–</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <!-- HOW WE RIDE -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How we ride</h2>
+      <ul class="rules">
+        <li>
+          <h3>Everyone's welcome</h3>
+          <p>Any bike, any pace, any background. If you can ride, you can ride with us.</p>
+        </li>
+        <li>
+          <h3>Safety first</h3>
+          <p>We call out hazards, ride predictably and look out for each other in traffic.</p>
+        </li>
+        <li>
+          <h3>Nobody gets dropped</h3>
+          <p>We regroup, we wait, we fix flats together. The ride ends when everyone's back.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <img src="/img/logo.png" alt="Cyblime Cycling Club" width="120" height="120">
+    <div>
+      <p>Cyblime Cycling Club, Brooklyn, New York</p>
+      <p class="links">
+        <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
+        <a href="https://www.instagram.com/cyblimecycling/" rel="noopener">Instagram</a>
+        <a href="mailto:hello@cyblimecycling.com">hello@cyblimecycling.com</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -37,3 +37,6 @@ npm-debug.log*
 
 # Local development
 staticfiles/
+# New site build
+staticfiles/
+dist/
