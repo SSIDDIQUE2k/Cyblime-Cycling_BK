@@ -11,7 +11,10 @@
     views.forEach((v) => { $(v).hidden = v !== view; });
     $("signout").hidden = view === "login" || view === "setup";
   }
-  const say = (text) => { msg.textContent = text || ""; };
+  const say = (text, isError = false) => {
+    msg.textContent = text || "";
+    if (isError && text) msg.focus();
+  };
 
   async function api(path, opts = {}) {
     const res = await fetch(path, {
@@ -32,7 +35,7 @@
     const rows = $("rows");
     rows.replaceChildren();
     $("empty").hidden = posts.length > 0;
-    $("table").hidden = posts.length === 0;
+    $("table-wrap").hidden = posts.length === 0;
     for (const p of posts) {
       const del = el("button", { type: "button", class: "link-btn danger", text: "Delete" });
       del.addEventListener("click", async () => {
@@ -81,6 +84,8 @@
       $("f-summary").value = post.summary;
       $("f-video").value = post.video ? post.video.url : "";
       $("f-cover").value = post.cover_url && !post.cover_url.includes("i.ytimg.com") ? post.cover_url : "";
+      $("f-cover-alt").value = post.cover_alt || "";
+      $("f-captions").value = post.captions_url || "";
       $("f-body").value = post.body;
       $("f-published").checked = post.published;
     }
@@ -125,6 +130,7 @@
     try {
       const kind = form.querySelector("input[name=kind]:checked").value;
       if (kind === "video") await uploadIfChosen($("f-video-file"), $("f-video"), $("video-progress"), "video");
+      if (kind === "video") await uploadIfChosen($("f-captions-file"), $("f-captions"), $("video-progress"), "captions file");
       await uploadIfChosen($("f-cover-file"), $("f-cover"), $("cover-progress"), "image");
       const payload = {
         kind,
@@ -133,6 +139,8 @@
         body: $("f-body").value,
         video_url: kind === "video" ? $("f-video").value : "",
         cover_url: $("f-cover").value,
+        cover_alt: $("f-cover-alt").value,
+        captions_url: kind === "video" ? $("f-captions").value : "",
         published: $("f-published").checked,
       };
       say("Saving…");
@@ -142,7 +150,7 @@
       await loadList();
       say(saved.published ? `Saved. “${saved.title}” is on the site.` : `Saved “${saved.title}” as a draft.`);
     } catch (err) {
-      say(err.message);
+      say(err.message, true);
     } finally {
       save.disabled = false;
     }
@@ -160,7 +168,7 @@
       $("pw").value = "";
       say("");
       await loadList();
-    } catch (err) { say(err.message); }
+    } catch (err) { say(err.message, true); }
   });
   $("signout").addEventListener("click", async () => {
     await api("/api/admin/logout", { method: "POST" }).catch(() => {});

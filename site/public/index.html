@@ -22,7 +22,8 @@
       <img src="/img/logo.png" alt="" width="56" height="56">
       <span>Cyblime Cycling Club</span>
     </a>
-    <nav aria-label="Main">
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span>Menu</button>
+    <nav id="site-nav" aria-label="Main">
       <a href="#pulse">The club</a>
       <a class="nav-blog" href="/blog">Blog</a>
       <a href="#card">Your ride card</a>
@@ -83,9 +84,9 @@
             </svg>
             <span class="sr">Pedal</span>
           </button>
-          <div class="odo" aria-live="polite">
+          <div class="odo">
             <p class="odo-miles"><span id="miles">0.00</span> mi</p>
-            <p class="odo-note" id="odo-note">Spin the crank to ride a lap</p>
+            <p class="odo-note" id="odo-note" aria-live="polite">Spin the crank to ride a lap</p>
           </div>
         </div>
         <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles.</figcaption>

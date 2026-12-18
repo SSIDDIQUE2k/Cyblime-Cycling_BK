@@ -54,7 +54,7 @@ window.Cy = (() => {
     return frag;
   }
 
-  function player(video, title) {
+  function player(video, title, captionsUrl) {
     if (!video) return null;
     if (video.source === "youtube") {
       return el("div", { class: "player wide" },
@@ -72,9 +72,36 @@ window.Cy = (() => {
           title: `Instagram video: ${title}`, loading: "lazy", scrolling: "no",
         }));
     }
-    return el("div", { class: "player wide" },
-      el("video", { src: video.url, controls: true, playsinline: true, preload: "metadata" }));
+    const vid = el("video", { src: video.url, controls: true, playsinline: true, preload: "metadata", crossorigin: "anonymous", "aria-label": `Video: ${title}` });
+    if (captionsUrl) vid.append(el("track", { kind: "captions", src: captionsUrl, srclang: "en", label: "English", default: true }));
+    return el("div", { class: "player wide" }, vid);
   }
 
   return { el, fmtDate, body, player };
+})();
+
+// Mobile menu: a disclosure button. Escape closes it and returns focus.
+(() => {
+  const btn = document.querySelector(".menu-btn");
+  if (!btn) return;
+  document.documentElement.classList.add("has-menu");
+  const header = btn.closest(".top");
+  const nav = document.getElementById(btn.getAttribute("aria-controls"));
+  const set = (open) => {
+    header.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  btn.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    set(open);
+    if (open) nav.querySelector("a")?.focus();
+  });
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && btn.getAttribute("aria-expanded") === "true") { set(false); btn.focus(); }
+  });
+  // Close if focus leaves the header (keyboard users tabbing past the menu).
+  header.addEventListener("focusout", (e) => {
+    if (btn.getAttribute("aria-expanded") === "true" && !header.contains(e.relatedTarget)) set(false);
+  });
 })();

@@ -14,8 +14,9 @@
   <script src="/admin.js" defer></script>
 </head>
 <body class="admin-body">
+  <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="brand" href="/" aria-label="Cyblime Cycling Club home">
+    <a class="brand" href="/">
       <img src="/img/logo.png" alt="" width="56" height="56">
       <span>Cyblime admin</span>
     </a>
@@ -26,7 +27,7 @@
   </header>
 
   <main id="main" class="admin">
-    <p class="admin-msg" id="msg" role="status"></p>
+    <p class="admin-msg" id="msg" role="status" tabindex="-1"></p>
 
     <!-- Sign in -->
     <form class="panel" id="login" hidden>
@@ -45,17 +46,19 @@
     <!-- List -->
     <section id="list" hidden>
       <div class="admin-head">
-        <h1>Posts and videos</h1>
+        <h1 id="list-title">Posts and videos</h1>
         <div class="admin-actions">
           <button class="btn btn-orange" type="button" id="new-post">Write a post</button>
           <button class="btn btn-dark" type="button" id="new-video">Add a video</button>
         </div>
       </div>
       <p class="blog-status" id="empty" hidden>Nothing yet. Write a post or add a video to get the blog going.</p>
-      <table class="admin-table" id="table" hidden>
+      <div class="table-wrap" id="table-wrap" role="region" aria-labelledby="list-title" tabindex="0" hidden>
+      <table class="admin-table" id="table">
         <thead><tr><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Updated</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+      </div>
     </section>
 
     <!-- Editor -->
@@ -77,20 +80,29 @@
       <div class="video-fields">
         <label for="f-video">Video link <span class="opt">YouTube or Instagram Reel</span></label>
         <input id="f-video" name="video_url" type="url" placeholder="https://www.youtube.com/watch?v=…">
-        <p class="or">or upload a video file (MP4, MOV or WebM, up to 50 MB)</p>
+        <label class="upload" for="f-video-file">Or upload a video file (MP4, MOV or WebM, up to 50 MB)</label>
         <input id="f-video-file" type="file" accept="video/mp4,video/quicktime,video/webm">
-        <progress id="video-progress" max="100" value="0" hidden></progress>
+        <progress id="video-progress" max="100" value="0" aria-label="Video upload progress" hidden></progress>
+
+        <label for="f-captions">Captions file <span class="opt">.vtt, for uploaded videos; needed so deaf and hard-of-hearing visitors can follow along</span></label>
+        <input id="f-captions" name="captions_url" type="url" placeholder="https://…" aria-describedby="captions-help">
+        <label class="upload" for="f-captions-file">Or upload a captions file (.vtt)</label>
+        <input id="f-captions-file" type="file" accept="text/vtt,.vtt">
+        <p class="hint" id="captions-help">YouTube adds its own captions. For uploaded videos, export a .vtt file from your editing app or a free captioning tool.</p>
       </div>
 
       <label for="f-cover">Cover image link <span class="opt">optional; YouTube videos use their own thumbnail</span></label>
       <input id="f-cover" name="cover_url" type="url" placeholder="https://…">
-      <p class="or">or upload an image (JPG, PNG or WebP)</p>
+      <label class="upload" for="f-cover-file">Or upload an image (JPG, PNG or WebP)</label>
       <input id="f-cover-file" type="file" accept="image/jpeg,image/png,image/webp">
-      <progress id="cover-progress" max="100" value="0" hidden></progress>
+      <progress id="cover-progress" max="100" value="0" aria-label="Image upload progress" hidden></progress>
+
+      <label for="f-cover-alt">Describe the cover image <span class="opt">for people using screen readers; leave empty if it's only decoration</span></label>
+      <input id="f-cover-alt" name="cover_alt" maxlength="200" placeholder="e.g. Riders lined up at Grand Army Plaza at sunrise">
 
       <label for="f-body"><span id="body-label">Post</span> <span class="opt" id="body-opt"></span></label>
-      <textarea id="f-body" name="body" rows="14"></textarea>
-      <p class="hint">Leave a blank line between paragraphs. <code>## </code> starts a heading, <code>- </code> a list item, <code>**bold**</code>, <code>[link text](https://…)</code>.</p>
+      <textarea id="f-body" name="body" rows="14" aria-describedby="body-help"></textarea>
+      <p class="hint" id="body-help">Leave a blank line between paragraphs. <code>## </code> starts a heading, <code>- </code> a list item, <code>**bold**</code>, <code>[link text](https://…)</code>.</p>
 
       <label class="check"><input type="checkbox" id="f-published" name="published"> Show on the site</label>
 

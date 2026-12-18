@@ -20,13 +20,13 @@
       const isVideo = post.kind === "video";
       article.replaceChildren(
         el("p", { class: "feed-meta" },
-          el("span", { class: "tag", text: isVideo ? "Video" : "Post" }),
+          el("span", { class: `tag${isVideo ? " video" : ""}`, text: isVideo ? "Video" : "Post" }),
           el("time", { datetime: post.published_at || "", text: fmtDate(post.published_at) })),
         el("h1", { text: post.title }),
         post.summary ? el("p", { class: "post-sum", text: post.summary }) : null,
-        isVideo ? player(post.video, post.title) : (post.cover_url ? el("img", { class: "post-cover", src: post.cover_url, alt: "" }) : null),
+        isVideo ? player(post.video, post.title, post.captions_url) : (post.cover_url ? el("img", { class: "post-cover", src: post.cover_url, alt: post.cover_alt || "" }) : null),
         el("div", { class: "post-body" }, body(post.body)));
-      if (!isVideo && post.video) article.querySelector(".post-body").after(player(post.video, post.title));
+      if (!isVideo && post.video) article.querySelector(".post-body").after(player(post.video, post.title, post.captions_url));
       article.removeAttribute("aria-busy");
     })
     .catch(() => {

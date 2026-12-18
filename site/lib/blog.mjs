@@ -20,6 +20,7 @@ const MAX_UPLOAD = 50 * 1024 * 1024; // Supabase free plan's per-file limit
 const UPLOAD_TYPES = {
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+  "text/vtt": "vtt",
 };
 
 export const blogConfigured = () => Boolean(SB_URL && SB_KEY);
@@ -55,6 +56,14 @@ export function parseVideo(raw) {
   return null;
 }
 
+// Captions must be a .vtt in our own bucket (browsers only load tracks we serve with CORS).
+function parseCaptions(raw) {
+  try {
+    const u = new URL(String(raw).trim());
+    return SB_URL && u.origin === supabaseOrigin() && u.pathname.startsWith(`/storage/v1/object/public/${BUCKET}/`) && u.pathname.endsWith(".vtt") ? u.href : null;
+  } catch { return null; }
+}
+
 function cleanImage(raw) {
   if (!raw) return null;
   try {
@@ -74,7 +83,9 @@ function publicPost(r) {
   return {
     id: r.id, kind: r.kind, slug: r.slug, title: r.title, summary: r.summary || "",
     body: r.body || "", cover_url: r.cover_url || (video?.source === "youtube" ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : null),
-    video, published: r.published, published_at: r.published_at, updated_at: r.updated_at,
+    video, published: r.published,
+    cover_alt: r.cover_alt || "",
+    captions_url: r.captions_url && parseCaptions(r.captions_url) ? r.captions_url : null, published_at: r.published_at, updated_at: r.updated_at,
   };
 }
 
@@ -211,6 +222,11 @@ function validatePost(input, partial = false) {
     if (input.video_url && !v) errors.push("Use a YouTube link, an Instagram Reel link, or upload a video file.");
     out.video_url = v ? v.url : null;
   }
+  if ("cover_alt" in input) out.cover_alt = str(input.cover_alt, 200) || null;
+  if ("captions_url" in input) {
+    out.captions_url = input.captions_url ? parseCaptions(input.captions_url) : null;
+    if (input.captions_url && !out.captions_url) errors.push("Upload the captions as a .vtt file here, or paste its link from this site's media storage.");
+  }
   if ("published" in input) out.published = Boolean(input.published);
   const kind = out.kind || input.kind;
   if (!partial && kind === "video" && !out.video_url && !input.video_url) errors.push("Videos need a YouTube link, an Instagram Reel link or an uploaded file.");
@@ -313,7 +329,7 @@ export async function handleBlog(req, res, url, { send, json, cookies, clientIp 
   if (p === "/api/admin/upload" && req.method === "POST") {
     const type = String(req.headers["content-type"] || "").split(";")[0].trim();
     const ext = UPLOAD_TYPES[type];
-    if (!ext) return json(res, 415, { error: "Upload an MP4, MOV or WebM video, or a JPG, PNG or WebP image." }, noStore), true;
+    if (!ext) return json(res, 415, { error: "Upload an MP4, MOV or WebM video, a JPG, PNG or WebP image, or a .vtt captions file." }, noStore), true;
     const size = Number(req.headers["content-length"] || 0);
     if (!size) return json(res, 411, { error: "The upload was empty." }, noStore), true;
     if (size > MAX_UPLOAD) return json(res, 413, { error: "That file is over 50 MB. Upload it to YouTube and paste the link instead." }, noStore), true;
@@ -337,7 +353,7 @@ export async function handleBlog(req, res, url, { send, json, cookies, clientIp 
       body: capped,
       headers: { "Content-Type": type, "Content-Length": String(size), "x-upsert": "false", "Cache-Control": "max-age=31536000" },
     });
-    return json(res, 201, { url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${name}`, kind: type.startsWith("video/") ? "video" : "image" }, noStore), true;
+    return json(res, 201, { url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${name}`, kind: type.split("/")[0] }, noStore), true;
   }
 
   return json(res, 404, { error: "not found" }, noStore), true;
