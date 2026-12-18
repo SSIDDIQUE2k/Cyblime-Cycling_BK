@@ -45,14 +45,17 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     done.style.strokeDasharray = `${lapFrac * len} ${len}`;
     milesEl.textContent = miles.toFixed(2);
 
+    // Only change the live message when it actually changes, so screen readers
+    // announce milestones, not every tick.
+    const say = (t) => { if (note.textContent !== t) note.textContent = t; };
     const newLaps = Math.floor(miles / LAP_MI);
     if (newLaps > laps) {
       laps = newLaps;
-      note.textContent = laps === 1
+      say(laps === 1
         ? "Lap done. The real loop is 3.35 miles, come ride it with us"
-        : `${laps} laps. You'd fit right in`;
+        : `${laps} laps. You'd fit right in`);
     } else if (laps === 0 && miles > 0) {
-      note.textContent = notes[Math.min(3, 1 + Math.floor(lapFrac * 3))];
+      say(notes[Math.min(3, 1 + Math.floor(lapFrac * 3))]);
     }
   }
 
@@ -213,4 +216,33 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     location.replace("/#card");
     location.reload();
   });
+})();
+
+/* ------------------------------------------------------------------
+   Latest from the blog: three newest, only if there are any.
+------------------------------------------------------------------ */
+(async function latest() {
+  if (!window.Cy) return;
+  const { el, fmtDate } = window.Cy;
+  try {
+    const res = await fetch("/api/posts");
+    if (!res.ok) return;
+    const { posts = [] } = await res.json();
+    if (!posts.length) return;
+    const feed = $("latest-feed");
+    posts.slice(0, 3).forEach((post) => {
+      const isVideo = post.kind === "video";
+      const href = `/blog/${post.slug}`;
+      feed.append(el("li", { class: `feed-item ${isVideo ? "is-video" : "is-post"}` },
+        el("a", { href, class: "feed-media", tabindex: "-1", "aria-hidden": "true" },
+          post.cover_url ? el("img", { src: post.cover_url, alt: "", loading: "lazy" }) : el("span", { class: "feed-blank" }),
+          isVideo ? el("span", { class: "play" }) : null),
+        el("div", { class: "feed-text" },
+          el("p", { class: "feed-meta" },
+            el("span", { class: "tag", text: isVideo ? "Video" : "Post" }),
+            el("time", { datetime: post.published_at || "", text: fmtDate(post.published_at) })),
+          el("h2", {}, el("a", { href, text: post.title })))));
+    });
+    $("latest").hidden = false;
+  } catch { /* the homepage works without it */ }
 })();

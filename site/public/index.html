@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/render.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -21,8 +22,10 @@
       <img src="/img/logo.png" alt="" width="56" height="56">
       <span>Cyblime Cycling Club</span>
     </a>
-    <nav aria-label="Main">
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="bars" aria-hidden="true"></span>Menu</button>
+    <nav id="site-nav" aria-label="Main">
       <a href="#pulse">The club</a>
+      <a class="nav-blog" href="/blog">Blog</a>
       <a href="#card">Your ride card</a>
       <a href="#how">How we ride</a>
       <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
@@ -81,9 +84,9 @@
             </svg>
             <span class="sr">Pedal</span>
           </button>
-          <div class="odo" aria-live="polite">
+          <div class="odo">
             <p class="odo-miles"><span id="miles">0.00</span> mi</p>
-            <p class="odo-note" id="odo-note">Spin the crank to ride a lap</p>
+            <p class="odo-note" id="odo-note" aria-live="polite">Spin the crank to ride a lap</p>
           </div>
         </div>
         <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles.</figcaption>
@@ -105,6 +108,15 @@
         <a class="btn btn-dark" href="https://www.strava.com/clubs/762372" rel="noopener">See this week's rides on Strava</a>
       </div>
       <p class="powered">Club data powered by Strava</p>
+    </section>
+
+    <!-- LATEST FROM THE BLOG (hidden until there are posts) -->
+    <section class="latest" id="latest" aria-labelledby="latest-title" hidden>
+      <div class="latest-head">
+        <h2 id="latest-title">From the blog</h2>
+        <a class="btn btn-line" href="/blog">See all posts and videos</a>
+      </div>
+      <ol class="feed" id="latest-feed"></ol>
     </section>
 
     <!-- YOUR RIDE CARD: personal stats, shown only to that rider -->
@@ -164,6 +176,7 @@
     <div>
       <p>Cyblime Cycling Club, Brooklyn, New York</p>
       <p class="links">
+        <a href="/blog">Blog</a>
         <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
         <a href="https://www.instagram.com/cyblimecycling/" rel="noopener">Instagram</a>
         <a href="mailto:hello@cyblimecycling.com">hello@cyblimecycling.com</a>
