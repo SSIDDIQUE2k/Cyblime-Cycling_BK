@@ -91,7 +91,10 @@ async function getClub() {
     const res = await fetch(`https://www.strava.com/api/v3/clubs/${CLUB_ID}`, {
       headers: { Authorization: `Bearer ${access}` },
     });
-    if (!res.ok) throw new Error(`club ${res.status}`);
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      throw new Error(`club ${res.status}: ${detail}`);
+    }
     const c = await res.json();
     // Club-level facts only — never individual members' activities.
     const data = {
@@ -107,7 +110,10 @@ async function getClub() {
     return data;
   } catch (err) {
     console.error("club fetch failed:", err.message);
-    return clubCache.data || { ...base, live: false };
+    // Back off for 10 minutes so a failing Strava call isn't repeated on every page view.
+    const fallback = clubCache.data || { ...base, live: false };
+    clubCache = { at: Date.now() - 50 * 60 * 1000, data: fallback };
+    return fallback;
   }
 }
 
