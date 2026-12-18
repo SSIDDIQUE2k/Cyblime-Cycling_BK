@@ -11,7 +11,6 @@ import {
   Users,
   Flag,
   TrendingUp,
-  Settings,
   LogOut,
   Menu,
   X,

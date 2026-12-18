@@ -299,9 +299,17 @@ const integrations = {
 // Main export — drop-in replacement for base44
 // ============================================
 
+// Narrow server-side writes (see supabase/migrations/*_lock_down_rls.sql)
+async function rpc(fn, args) {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+
 export const base44 = {
   auth,
   integrations,
+  rpc,
   entities: {
     // Map Base44 entity names → Supabase table names
     BlogPost: createEntity('blog_posts'),

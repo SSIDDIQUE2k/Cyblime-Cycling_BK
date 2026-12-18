@@ -40,7 +40,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
 
 // Wrapper that enforces auth on protected pages
 const ProtectedRoute = ({ pageName, children }) => {
-  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const { isAuthenticated, isLoadingAuth, user } = useAuth();
 
   // Public pages render immediately
   if (PUBLIC_PAGES.has(pageName)) return children;
@@ -51,6 +51,11 @@ const ProtectedRoute = ({ pageName, children }) => {
   // Not authenticated → redirect to login
   if (!isAuthenticated) {
     return <Navigate to="/Login" replace />;
+  }
+
+  // Admin pages need the admin role. (UX only — the real lock is Supabase RLS.)
+  if (pageName.startsWith("Admin") && user?.role !== "admin") {
+    return <Navigate to="/" replace />;
   }
 
   return children;

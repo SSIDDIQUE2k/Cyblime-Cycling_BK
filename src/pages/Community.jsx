@@ -3,14 +3,11 @@ import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  MessageSquare,
   Plus,
   Search,
-  TrendingUp,
   Eye,
   MessageCircle,
   Pin,
-  Filter,
   Send,
   Flag
 } from "lucide-react";
@@ -88,10 +85,9 @@ export default function Community() {
     mutationFn: (data) => base44.entities.ForumReply.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forumReplies'] });
-      base44.entities.ForumPost.update(selectedPost.id, {
-        reply_count: (selectedPost.reply_count || 0) + 1,
-        last_activity: new Date().toISOString()
-      });
+      base44.rpc('bump_forum_reply', { post_id: selectedPost.id })
+        .then(() => queryClient.invalidateQueries({ queryKey: ['forumPosts'] }))
+        .catch(() => {});
       setReplyContent("");
     }
   });

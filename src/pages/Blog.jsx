@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { usePageContent } from "../hooks/usePageContent";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, User, Eye, ArrowRight, Tag, Search, TrendingUp, X } from "lucide-react";
+import { Calendar, User, Eye, ArrowRight, Search, TrendingUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";

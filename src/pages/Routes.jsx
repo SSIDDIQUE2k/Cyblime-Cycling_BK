@@ -18,12 +18,8 @@ import {
   Upload,
   Heart,
   Share2,
-  Download,
-  MessageCircle,
   Star,
   ChevronRight,
-  Plus,
-  X,
   Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,7 +38,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
