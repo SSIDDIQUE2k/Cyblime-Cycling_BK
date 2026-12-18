@@ -21,6 +21,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { handleBlog, supabaseOrigin } from "./lib/blog.mjs";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 8000);
@@ -41,6 +42,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 
+const SB_ORIGIN = supabaseOrigin();
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -48,12 +50,14 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "Content-Security-Policy": [
     "default-src 'self'",
-    "img-src 'self' data: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net",
+    `img-src 'self' data: https://*.cloudfront.net https://*.strava.com https://i.ytimg.com ${SB_ORIGIN}`.trim(),
+    `media-src 'self' ${SB_ORIGIN}`.trim(),
     "style-src 'self' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
-    "frame-src https://www.strava.com",
+    "frame-src https://www.strava.com https://www.youtube-nocookie.com https://www.instagram.com",
     "script-src 'self'",
     "connect-src 'self'",
+    "form-action 'self'",
     "frame-ancestors 'none'",
   ].join("; "),
 };
@@ -151,6 +155,26 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
+function json(res, status, data, headers = {}) {
+  send(res, status, JSON.stringify(data), { "Content-Type": "application/json", ...headers });
+}
+
+// Railway's proxy sets X-Real-IP; the last X-Forwarded-For hop is the one it added.
+// (The first hop is whatever the client claims, so it can't be trusted.)
+function clientIp(req) {
+  if (req.headers["x-real-ip"]) return String(req.headers["x-real-ip"]).trim();
+  const hops = String(req.headers["x-forwarded-for"] || "").split(",").map((h) => h.trim()).filter(Boolean);
+  return hops.at(-1) || req.socket.remoteAddress || "";
+}
+
+// Clean URLs for the extra pages.
+function pageFor(pathname) {
+  if (pathname === "/blog" || pathname === "/blog/") return "/blog.html";
+  if (/^\/blog\/[a-z0-9-]{1,90}\/?$/.test(pathname)) return "/post.html";
+  if (pathname === "/admin" || pathname === "/admin/") return "/admin.html";
+  return pathname;
+}
+
 async function serveStatic(req, res, pathname) {
   let p = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (p.endsWith("/")) p += "index.html";
@@ -230,11 +254,17 @@ const server = createServer(async (req, res) => {
       });
     }
 
+    if (await handleBlog(req, res, url, { send, json, cookies, clientIp })) return;
+
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
-    return serveStatic(req, res, url.pathname);
+    return serveStatic(req, res, pageFor(url.pathname));
   } catch (err) {
     console.error(`${url.pathname} error:`, err.message);
     if (url.pathname.startsWith("/auth/")) return send(res, 302, "", { Location: "/?card=failed#card" });
+    if (url.pathname.startsWith("/api/")) {
+      if (err.status && err.status < 500) return json(res, err.status, { error: err.message });
+      return json(res, 502, { error: "The blog database didn't answer. Try again in a minute." });
+    }
     return send(res, 500, "Something went wrong");
   }
 });

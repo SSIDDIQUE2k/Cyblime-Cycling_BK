@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/render.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
     </a>
     <nav aria-label="Main">
       <a href="#pulse">The club</a>
+      <a class="nav-blog" href="/blog">Blog</a>
       <a href="#card">Your ride card</a>
       <a href="#how">How we ride</a>
       <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
@@ -107,6 +109,15 @@
       <p class="powered">Club data powered by Strava</p>
     </section>
 
+    <!-- LATEST FROM THE BLOG (hidden until there are posts) -->
+    <section class="latest" id="latest" aria-labelledby="latest-title" hidden>
+      <div class="latest-head">
+        <h2 id="latest-title">From the blog</h2>
+        <a class="btn btn-line" href="/blog">See all posts and videos</a>
+      </div>
+      <ol class="feed" id="latest-feed"></ol>
+    </section>
+
     <!-- YOUR RIDE CARD: personal stats, shown only to that rider -->
     <section class="cardsec" id="card" aria-labelledby="card-title">
       <div class="card-copy">
@@ -164,6 +175,7 @@
     <div>
       <p>Cyblime Cycling Club, Brooklyn, New York</p>
       <p class="links">
+        <a href="/blog">Blog</a>
         <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
         <a href="https://www.instagram.com/cyblimecycling/" rel="noopener">Instagram</a>
         <a href="mailto:hello@cyblimecycling.com">hello@cyblimecycling.com</a>

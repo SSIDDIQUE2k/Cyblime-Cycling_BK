@@ -214,3 +214,32 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     location.reload();
   });
 })();
+
+/* ------------------------------------------------------------------
+   Latest from the blog: three newest, only if there are any.
+------------------------------------------------------------------ */
+(async function latest() {
+  if (!window.Cy) return;
+  const { el, fmtDate } = window.Cy;
+  try {
+    const res = await fetch("/api/posts");
+    if (!res.ok) return;
+    const { posts = [] } = await res.json();
+    if (!posts.length) return;
+    const feed = $("latest-feed");
+    posts.slice(0, 3).forEach((post) => {
+      const isVideo = post.kind === "video";
+      const href = `/blog/${post.slug}`;
+      feed.append(el("li", { class: `feed-item ${isVideo ? "is-video" : "is-post"}` },
+        el("a", { href, class: "feed-media", tabindex: "-1", "aria-hidden": "true" },
+          post.cover_url ? el("img", { src: post.cover_url, alt: "", loading: "lazy" }) : el("span", { class: "feed-blank" }),
+          isVideo ? el("span", { class: "play" }) : null),
+        el("div", { class: "feed-text" },
+          el("p", { class: "feed-meta" },
+            el("span", { class: "tag", text: isVideo ? "Video" : "Post" }),
+            el("time", { datetime: post.published_at || "", text: fmtDate(post.published_at) })),
+          el("h2", {}, el("a", { href, text: post.title })))));
+    });
+    $("latest").hidden = false;
+  } catch { /* the homepage works without it */ }
+})();
