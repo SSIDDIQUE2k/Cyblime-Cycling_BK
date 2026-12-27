@@ -79,7 +79,7 @@ function renderList() {
     if (!p.draft) {
       const view = document.createElement("a");
       view.className = "btn btn-line-dark adm-small";
-      view.href = `/story.html?id=${encodeURIComponent(p.id)}`;
+      view.href = `/stories/${encodeURIComponent(p.id)}`;
       view.target = "_blank"; view.rel = "noopener";
       view.textContent = "View";
       view.setAttribute("aria-label", `View “${p.title}”`);
@@ -218,6 +218,7 @@ async function save(draft) {
 $("signin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("signin-error").textContent = "";
+  if (!$("pw").value) { $("signin-error").textContent = "Enter the password."; $("pw").focus(); return; }
   try {
     await api("/admin/api/login", { method: "POST", body: JSON.stringify({ password: $("pw").value }) });
     $("pw").value = "";

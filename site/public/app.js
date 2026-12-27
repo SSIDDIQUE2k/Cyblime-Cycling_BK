@@ -106,14 +106,17 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     draw();
   }
 
-  function loop() {
-    if (spaceHeld) velocity = Math.min(velocity + 1.2, 18);
-    else if (!dragging) velocity *= 0.95;       // freewheel
-    if (velocity > 0.2) advance(velocity);
+  let lastT = 0;
+  function loop(t) {
+    const dt = lastT ? Math.min(4, (t - lastT) / (1000 / 60)) : 1;
+    lastT = t;
+    if (spaceHeld) velocity = Math.min(velocity + 1.2 * dt, 18);
+    else if (!dragging) velocity *= Math.pow(0.95, dt);
+    if (velocity > 0.2) advance(velocity * dt);
     if (spaceHeld || dragging || velocity > 0.2) raf = requestAnimationFrame(loop);
-    else { velocity = 0; raf = null; }
+    else { velocity = 0; raf = null; lastT = 0; }
   }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  const kick = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); } };
 
   function pointerAngle(e) {
     const r = crank.getBoundingClientRect();
@@ -202,81 +205,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   draw();
 })();
 
-(async function clubPulse() {
-  try {
-    const res = await fetch("/api/club");
-    if (!res.ok) return;
-    const club = await res.json();
-
-    if (club.live && club.member_count) {
-      const count = $("pulse-count");
-      count.textContent = "";
-      const n = document.createElement("strong");
-      n.textContent = club.member_count.toLocaleString();
-      count.append(n, ` riders are in the club on Strava. Here's what they've been up to.`);
-    }
-
-
-    if (club.connect) {
-      $("card").hidden = false;
-      $("nav-card").hidden = false;
-    }
-  } catch {}
-})();
-
-(function rideCard() {
-  const msg = $("card-msg");
-  const params = new URLSearchParams(location.search);
-  const reasons = {
-    cancelled: "No problem. Connect whenever you're ready.",
-    expired: "That sign-in took too long. Try connecting again.",
-    noscope: "We need permission to read your activities to make the card. Connect again and leave that box ticked.",
-    failed: "Strava didn't send your stats. Try connecting again in a minute.",
-  };
-  if (params.get("card") && reasons[params.get("card")]) {
-    msg.textContent = reasons[params.get("card")];
-    history.replaceState(null, "", "/#card");
-  }
-
-  let card = null;
-  try { card = JSON.parse(sessionStorage.getItem("cy_card") || "null"); } catch { card = null; }
-  if (!card) return;
-
-  const fmt = (n) => Number(n || 0).toLocaleString();
-  $("bib").classList.add("filled");
-  $("bib-year").textContent = card.year;
-  $("bib-name").textContent = card.first;
-  $("bib-unit").textContent = `miles in ${card.year}`;
-  $("s-rides").textContent = fmt(card.ytd.rides);
-  $("s-climb").textContent = `${fmt(card.ytd.climb_ft)} ft`;
-  $("s-hours").textContent = fmt(card.ytd.hours);
-  $("s-long").textContent = `${card.longest_mi} mi`;
-  $("s-big").textContent = `${fmt(card.biggest_climb_ft)} ft`;
-  $("s-all").textContent = fmt(card.all.miles);
-
-  const target = card.ytd.miles;
-  const numEl = $("bib-number");
-  if (reduceMotion || target < 2) numEl.textContent = fmt(target);
-  else {
-    const t0 = performance.now();
-    const step = (t) => {
-      const k = Math.min(1, (t - t0) / 1200);
-      numEl.textContent = fmt(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  $("connect").textContent = "Refresh my card";
-  const clear = $("clear");
-  clear.hidden = false;
-  clear.addEventListener("click", () => {
-    sessionStorage.removeItem("cy_card");
-    location.replace("/#card");
-    location.reload();
-  });
-})();
-
 (async function gram() {
   const box = $("gram-posts");
   if (!box) return;
@@ -286,40 +214,29 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const elf = String(cfg.elfsightWidget || "").trim().replace(/^elfsight-app-/, "");
     if (/^[a-f0-9-]{20,}$/i.test(elf)) {
-      const holder = document.createElement("div");
-      holder.className = `elfsight-app-${elf}`;
-      holder.setAttribute("data-elfsight-app-lazy", "");
-      box.classList.add("gram-elfsight");
-      box.append(holder);
-      const sc = document.createElement("script");
-      sc.src = "https://elfsightcdn.com/platform.js";
-      sc.async = true;
-      document.head.append(sc);
+      box.classList.add("gram-elfsight", "gram-loading");
       show();
-      shuffleElfsight(box);
+      const load = () => {
+        const holder = document.createElement("div");
+        holder.className = `elfsight-app-${elf}`;
+        box.append(holder);
+        const sc = document.createElement("script");
+        sc.src = "https://elfsightcdn.com/platform.js";
+        sc.async = true;
+        document.head.append(sc);
+        shuffleElfsight(box);
+      };
+      let started = false;
+      const go = () => { if (!started) { started = true; load(); } };
+      addEventListener("load", () => setTimeout(go, 1200), { once: true });
+      if (!("IntersectionObserver" in window)) { go(); return; }
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); go(); }
+      }, { rootMargin: "3000px 0px" });
+      io.observe(box);
       return;
     }
 
-    const live = await fetch("/api/instagram").then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
-    if (live.posts && live.posts.length) {
-      box.classList.add("gram-grid");
-      for (const p of live.posts) {
-        const a = document.createElement("a");
-        a.className = "gram-tile";
-        a.href = p.url;
-        a.rel = "noopener";
-        const img = document.createElement("img");
-        img.src = p.img;
-        img.alt = p.alt;
-        img.loading = "lazy";
-        img.decoding = "async";
-        a.append(img);
-        if (p.video) { const tag = document.createElement("span"); tag.className = "gram-play"; tag.textContent = "Video"; a.append(tag); }
-        box.append(a);
-      }
-      show();
-      return;
-    }
     const posts = Array.isArray(cfg.posts) ? cfg.posts : [];
     const ids = posts
       .map((u) => String(u).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/))
@@ -359,143 +276,58 @@ function shuffleElfsight(box) {
     busy = false;
   };
   let tries = 0;
+  let styled = false;
   const find = setInterval(() => {
     tries++;
     const host = [...box.querySelectorAll("*")].find((e) => e.shadowRoot);
+    if (host && !styled) {
+      styled = true;
+      const look = document.createElement("style");
+      look.textContent = `.es-load-more-button{background:#f7f7f2!important;color:#2a2e33!important;border:2px solid #2a2e33!important;border-radius:999px!important;font-weight:700!important;box-shadow:4px 4px 0 #f2642d!important}
+  @media (max-width:600px){.es-grid-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}.es-grid-layout>*{width:auto!important}}`;
+      host.shadowRoot.append(look);
+    }
     const first = host && host.shadowRoot.querySelector(POST);
-    if (!first) { if (tries > 60) clearInterval(find); return; }
+    if (!first) { if (tries > 400) { clearInterval(find); box.classList.remove("gram-loading"); } return; }
     clearInterval(find);
+    setTimeout(() => box.classList.remove("gram-loading"), 800);
     const grid = first.parentElement;
     mix(grid);
     new MutationObserver(() => mix(grid)).observe(grid, { childList: true });
-  }, 500);
+  }, 50);
 }
 
-(async function stories() {
-  const sec = $("stories"), list = $("story-list"), more = $("stories-more");
-  if (!sec) return;
-  let posts = [];
-  try {
-    const r = await fetch("/api/posts", { cache: "no-cache" });
-    if (r.ok) posts = (await r.json()).posts || [];
-  } catch {}
-  const now = new Date();
-  const local = (s) => { const [d, t] = s.split("T"); const [y, mo, da] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number); return new Date(y, mo - 1, da, h, mi); };
-  let feed = [];
-  try { const rr = await fetch("/api/rides"); if (rr.ok) feed = (await rr.json()).rides || []; } catch {}
-  const upcoming = [...posts.filter((p) => p.rideAt), ...feed]
-    .filter((p) => local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3)
-    .sort((a, b) => a.rideAt.localeCompare(b.rideAt))
-    .filter((p, i, all) => i === 0 || !(p.rideAt === all[i - 1].rideAt));
-  const when = (r) => { const d = local(r.rideAt); return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`; };
-  if (upcoming.length) {
-    const r = upcoming[0];
-    $("next-ride-when").textContent = when(r);
-    $("next-ride-title").textContent = r.title;
-    $("next-ride-where").textContent = r.rideWhere ? `Meet at ${r.rideWhere}` : "";
-    $("next-ride-where").hidden = !r.rideWhere;
-    if (r.link) { $("next-ride").href = r.link; $("next-ride").target = "_blank"; $("next-ride-go").textContent = "RSVP on Strava"; }
-    else if (r.id) { $("next-ride").href = `/story.html?id=${encodeURIComponent(r.id)}`; $("next-ride-go").textContent = "Ride details"; }
-    else { $("next-ride-go").textContent = "See it on Strava"; }
-    $("next-ride").hidden = false;
-    const more = $("more-rides");
-    more.replaceChildren(...upcoming.slice(1, 3).map((x) => {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = x.link || (x.id ? `/story.html?id=${encodeURIComponent(x.id)}` : "https://www.strava.com/clubs/762372");
-      if (x.link) a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = `${when(x)}: ${x.title}`;
-      li.append(a);
-      return li;
-    }));
-    more.hidden = !more.children.length;
-  } else {
-    $("next-ride-when").textContent = "Coming soon";
-    $("next-ride-title").textContent = "The next ride is posted on Strava a few days ahead.";
-    $("next-ride-where").hidden = true;
-    $("next-ride").href = "https://www.strava.com/clubs/762372";
-    $("next-ride").target = "_blank";
-    $("next-ride-go").textContent = "See the schedule on Strava";
-    $("next-ride").hidden = false;
+(function stories() {
+  const list = $("story-list"), more = $("stories-more"), news = $("news");
+  if (more && list) {
+    more.addEventListener("click", () => {
+      const rest = [...list.querySelectorAll("li[hidden]")];
+      rest.slice(0, 6).forEach((li) => (li.hidden = false));
+      more.hidden = rest.length <= 6;
+    });
   }
-  posts = posts.filter((p) => !p.rideAt || local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3 || p.body || p.photo || p.youtube);
-  if (!posts.length) return;
-
-  const fmt = (d) => {
-    const t = new Date(`${d}T12:00:00`);
-    return isNaN(t) ? "" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  };
-  const card = (p, i) => {
-    const li = document.createElement("li");
-    li.className = i === 0 ? "story story-first" : "story";
-    const a = document.createElement("a");
-    a.href = `/story.html?id=${encodeURIComponent(p.id)}`;
-    a.className = "story-link";
-    if (p.link) {
-      a.href = p.link;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-    }
-    const media = p.photo || (p.youtube && `https://i.ytimg.com/vi/${p.youtube}/hqdefault.jpg`);
-    if (media) {
-      const fig = document.createElement("div");
-      fig.className = "story-media";
-      const img = document.createElement("img");
-      img.src = media; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-      fig.append(img);
-      if (p.youtube || p.link || p.rideAt) {
-        const tag = document.createElement("span");
-        tag.className = "story-tag"; tag.textContent = p.rideAt ? "Ride" : p.link ? "Article" : "Video";
-        fig.append(tag);
-      }
-      a.append(fig);
-    }
-    const time = document.createElement("time");
-    time.dateTime = p.date; time.textContent = fmt(p.date);
-    if (p.link) time.textContent += ` · from ${p.linkSite || new URL(p.link).hostname.replace(/^www\./, "")}`;
-    const h = document.createElement("h3");
-    h.textContent = p.title;
-    a.append(time, h);
-    const text = (p.body || p.linkDesc || "").replace(/\s+/g, " ").trim();
-    if (text) {
-      const ex = document.createElement("p");
-      ex.textContent = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text;
-      a.append(ex);
-    }
-    li.append(a);
-    return li;
-  };
-
-  const PAGE = 6;
-  let shown = 0;
-  const showMore = () => {
-    posts.slice(shown, shown + PAGE).forEach((p, k) => list.append(card(p, shown + k)));
-    shown = Math.min(posts.length, shown + PAGE);
-    more.hidden = shown >= posts.length;
-  };
-  more.addEventListener("click", showMore);
-  showMore();
-  sec.hidden = false;
-  $("nav-stories").hidden = false;
-
-  const newest = posts[0];
+  const id = news && news.dataset.story;
+  if (!id) return;
   let seen = "";
   try { seen = localStorage.getItem("cy_story_seen") || ""; } catch {}
+  if (seen === id) return;
   const markSeen = () => {
-    try { localStorage.setItem("cy_story_seen", newest.id); } catch {}
-    $("news").hidden = true;
+    try { localStorage.setItem("cy_story_seen", id); } catch {}
+    news.hidden = true;
     $("nav-stories").classList.remove("nav-new");
+    $("nav-stories").removeAttribute("aria-label");
   };
-  if (seen !== newest.id) {
-    $("news-title").textContent = newest.title;
-    $("news-link").href = `/story.html?id=${encodeURIComponent(newest.id)}`;
-    $("news-link").addEventListener("click", markSeen);
-    $("news-close").addEventListener("click", markSeen);
-    $("news").hidden = false;
-    $("nav-stories").classList.add("nav-new");
-    $("nav-stories").setAttribute("aria-label", "Stories, new story");
-  }
+  $("news-link").addEventListener("click", markSeen);
+  $("news-close").addEventListener("click", markSeen);
+  const reveal = () => {
+    if (scrollY < innerHeight * 0.6) return;
+    removeEventListener("scroll", reveal);
+    news.hidden = false;
+  };
+  addEventListener("scroll", reveal, { passive: true });
+  reveal();
+  $("nav-stories").classList.add("nav-new");
+  $("nav-stories").setAttribute("aria-label", "Stories, new story");
 })();
 
 (function road() {
