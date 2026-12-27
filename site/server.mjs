@@ -51,12 +51,14 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "Content-Security-Policy": [
     "default-src 'self'",
-    "img-src 'self' data: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
-    "frame-src https://www.strava.com https://www.instagram.com",
-    "script-src 'self'",
-    "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
+    // Elfsight's Instagram widget loads its own script, styles, images and data.
+    "img-src 'self' data: blob: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
+    "font-src https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
+    "frame-src https://www.strava.com https://www.instagram.com https://*.elfsight.com",
+    "media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsightcdn.com",
+    "script-src 'self' https://elfsightcdn.com https://*.elfsightcdn.com https://static.elfsight.com https://*.elfsight.com",
+    "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
     "frame-ancestors 'none'",
   ].join("; "),
 };

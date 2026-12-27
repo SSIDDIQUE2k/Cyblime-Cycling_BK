@@ -1,5 +1,6 @@
 {
-  "_help": "Photos update by themselves from the club's Instagram through a free Behold.so JSON feed. Paste the feed URL (https://feeds.behold.so/...) into beholdFeed. Until then, any post links in posts are shown as Instagram embeds instead.",
+  "_help": "Instagram photos. Easiest: paste the Elfsight Instagram Feed widget ID (the part after elfsight-app- in Elfsight's install code) into elfsightWidget. Or a Behold.so JSON feed URL into beholdFeed. Or post links into posts. The first one filled in is used.",
+  "elfsightWidget": "",
   "beholdFeed": "",
   "posts": []
 }

@@ -305,7 +305,25 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!box) return;
   const show = () => { box.hidden = false; $("photos").hidden = false; $("nav-photos").hidden = false; };
   try {
-    // 1) Automatic: latest club posts from the server (Behold feed, refreshed daily)
+    const cfg = await fetch("/instagram.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+
+    // 1) Elfsight Instagram Feed widget, styled in Elfsight's editor
+    const elf = String(cfg.elfsightWidget || "").trim().replace(/^elfsight-app-/, "");
+    if (/^[a-f0-9-]{20,}$/i.test(elf)) {
+      const holder = document.createElement("div");
+      holder.className = `elfsight-app-${elf}`;
+      holder.setAttribute("data-elfsight-app-lazy", "");
+      box.classList.add("gram-elfsight");
+      box.append(holder);
+      const sc = document.createElement("script");
+      sc.src = "https://elfsightcdn.com/platform.js";
+      sc.async = true;
+      document.head.append(sc);
+      show();
+      return;
+    }
+
+    // 2) Automatic: latest club posts from the server (Behold feed, refreshed daily)
     const live = await fetch("/api/instagram").then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
     if (live.posts && live.posts.length) {
       box.classList.add("gram-grid");
@@ -326,10 +344,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       show();
       return;
     }
-    // 2) Fallback: hand-picked post links as official embeds
-    const res = await fetch("/instagram.json", { cache: "no-cache" });
-    if (!res.ok) return;
-    const { posts = [] } = await res.json();
+    // 3) Fallback: hand-picked post links as official embeds
+    const posts = Array.isArray(cfg.posts) ? cfg.posts : [];
     const ids = posts
       .map((u) => String(u).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/))
       .filter(Boolean)
