@@ -32,7 +32,7 @@ async function save(list) {
   cache = list;
 }
 
-const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null, link: p.link || null, linkSite: p.linkSite || "", linkDesc: p.linkDesc || "" });
+const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null, link: p.link || null, linkSite: p.linkSite || "", linkDesc: p.linkDesc || "", rideAt: p.rideAt || null, rideWhere: p.rideWhere || "" });
 
 export async function publishedPosts() {
   const list = await load();
@@ -152,6 +152,7 @@ const FIELDS = {
     id: "string", title: "string", date: "string", body: "string", youtube: "string",
     photo: "string?", keepPhoto: "boolean", photoAlt: "string", draft: "boolean",
     link: "string", linkSite: "string", linkDesc: "string", linkImage: "string",
+    rideAt: "string", rideWhere: "string",
   },
   preview: { link: "string" },
 };
@@ -242,7 +243,15 @@ export async function handlePosts(req, res, url, send) {
         if (!link) throw new UserError("That article link doesn't look right. Copy it from the address bar.");
         link = link.href;
       }
-      if (!body && !yt && !link && !input.photo && !input.keepPhoto) throw new UserError("Add some words, a photo, a video or an article link.");
+      let rideAt = null;
+      if (input.rideAt) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(input.rideAt);
+        const ok = m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 && +m[4] <= 23 && +m[5] <= 59;
+        if (!ok) throw new UserError("Pick the ride's date and start time.");
+        rideAt = input.rideAt;
+      }
+      const rideWhere = rideAt ? String(input.rideWhere || "").trim().slice(0, 120) : "";
+      if (!body && !yt && !link && !rideAt && !input.photo && !input.keepPhoto) throw new UserError("Add some words, a photo, a video, a ride or an article link.");
       if (yt === undefined) throw new UserError("That YouTube link doesn't look right. Copy it from the video's Share button.");
 
       const list = [...(await load())];
@@ -266,6 +275,7 @@ export async function handlePosts(req, res, url, send) {
         photo, photoAlt: photo ? (photoAlt || (link ? `Picture from the article: ${title}`.slice(0, 200) : "")) : "",
         youtube: yt,
         link, linkSite: link ? String(input.linkSite || "").trim().slice(0, 80) : "", linkDesc: link ? String(input.linkDesc || "").trim().slice(0, 400) : "",
+        rideAt, rideWhere,
         draft: Boolean(input.draft),
         updated: new Date().toISOString(),
       };

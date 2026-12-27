@@ -94,6 +94,14 @@ a { color: inherit; }
   .road-bike circle, .road-bike path { stroke-width: 3; }
 }
 
+.next-ride { display: grid; gap: .2rem; margin: 0 0 1.5rem; max-width: 30rem; padding: 1rem 1.25rem; background: var(--paint); color: var(--asphalt); border-radius: 12px; border: 3px solid var(--lane); box-shadow: 6px 6px 0 var(--orange); text-decoration: none; }
+.next-ride[hidden] { display: none; }
+.next-ride-tag { justify-self: start; background: var(--asphalt); color: var(--lane); font-weight: 800; font-size: .8rem; padding: .2rem .65rem; border-radius: 999px; }
+.next-ride-when { font-family: var(--display); font-size: clamp(1.3rem, 3.4vw, 1.75rem); line-height: 1.1; margin-top: .35rem; }
+.next-ride-title { font-weight: 700; }
+.next-ride-where { color: #3a3f45; }
+.next-ride-go { justify-self: start; margin-top: .5rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--orange); }
+.next-ride:hover .next-ride-go, .next-ride:focus-visible .next-ride-go { color: #a83c12; }
 .news { display: flex; align-items: stretch; background: var(--lane); color: var(--asphalt); border-bottom: 2px solid var(--asphalt); }
 .news[hidden] { display: none; }
 .news-link { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .85rem var(--gutter); text-decoration: none; color: inherit; min-width: 0; }
@@ -296,6 +304,7 @@ a { color: inherit; }
 .post-body { font-size: 1.125rem; line-height: 1.65; }
 .post-body p { margin: 0 0 1.1em; max-width: 68ch; }
 .post-body a { color: #137786; font-weight: 600; overflow-wrap: anywhere; }
+.post-ride { margin: 0; font-size: 1.15rem; line-height: 1.5; background: #fff7e0; border-left: 6px solid var(--lane); padding: .75rem 1rem; border-radius: 6px; }
 .post-article { display: grid; gap: .5rem; padding: 1.25rem; background: #fff; color: var(--asphalt); border: 2px solid var(--asphalt); border-radius: 12px; box-shadow: 6px 6px 0 var(--asphalt); text-decoration: none; }
 .post-article-site { font-weight: 700; color: #4d535a; font-size: var(--step--1); }
 .post-article-desc { font-size: 1.05rem; line-height: 1.5; }

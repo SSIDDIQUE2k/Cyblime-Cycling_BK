@@ -379,6 +379,22 @@ function shuffleElfsight(box) {
     const r = await fetch("/api/posts", { cache: "no-cache" });
     if (r.ok) posts = (await r.json()).posts || [];
   } catch { return; }
+  const now = new Date();
+  const local = (s) => { const [d, t] = s.split("T"); const [y, mo, da] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number); return new Date(y, mo - 1, da, h, mi); };
+  const upcoming = posts.filter((p) => p.rideAt && local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3).sort((a, b) => a.rideAt.localeCompare(b.rideAt));
+  if (upcoming.length) {
+    const r = upcoming[0];
+    const when = local(r.rideAt);
+    $("next-ride-when").textContent = `${when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+    $("next-ride-title").textContent = r.title;
+    $("next-ride-where").textContent = r.rideWhere ? `Meet at ${r.rideWhere}` : "";
+    $("next-ride-where").hidden = !r.rideWhere;
+    if (r.link) { $("next-ride").href = r.link; $("next-ride-go").textContent = "RSVP on Strava"; }
+    else { $("next-ride").href = `/story.html?id=${encodeURIComponent(r.id)}`; $("next-ride-go").textContent = "Ride details"; }
+    if (r.link) $("next-ride").target = "_blank";
+    $("next-ride").hidden = false;
+  }
+  posts = posts.filter((p) => !p.rideAt || local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3 || p.body || p.photo || p.youtube);
   if (!posts.length) return;
 
   const fmt = (d) => {
@@ -403,9 +419,9 @@ function shuffleElfsight(box) {
       const img = document.createElement("img");
       img.src = media; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       fig.append(img);
-      if (p.youtube || p.link) {
+      if (p.youtube || p.link || p.rideAt) {
         const tag = document.createElement("span");
-        tag.className = "story-tag"; tag.textContent = p.link ? "Article" : "Video";
+        tag.className = "story-tag"; tag.textContent = p.rideAt ? "Ride" : p.link ? "Article" : "Video";
         fig.append(tag);
       }
       a.append(fig);

@@ -51,6 +51,15 @@
     <section class="adm-card" id="editor" hidden aria-labelledby="editor-title">
       <h1 id="editor-title">New post</h1>
       <form id="form" novalidate>
+        <label class="adm-check"><input type="checkbox" id="f-isride"> This is an upcoming ride</label>
+        <div class="adm-ride" id="ride-fields" hidden>
+          <label for="f-rideat">Date and start time</label>
+          <input id="f-rideat" type="datetime-local">
+          <label for="f-ridewhere">Meeting spot</label>
+          <input id="f-ridewhere" maxlength="120" placeholder="Grand Army Plaza, by the arch">
+          <p class="adm-help">Add the Strava event link below so riders can RSVP there. The next ride shows at the top of the home page until it starts.</p>
+        </div>
+
         <label for="f-link">Sharing an article? <span class="opt">(optional)</span></label>
         <div class="adm-linkrow">
           <input id="f-link" inputmode="url" placeholder="https://…" aria-describedby="link-help">
