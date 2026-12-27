@@ -55,7 +55,7 @@ const SECURITY_HEADERS = {
     "img-src 'self' data: blob: https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com https://i.ytimg.com",
     "style-src 'self' 'unsafe-inline' https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
     "font-src 'self' https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
-    "frame-src https://www.instagram.com https://*.elfsight.com https://www.youtube-nocookie.com",
+    "frame-src https://www.strava.com https://www.instagram.com https://*.elfsight.com https://www.youtube-nocookie.com",
     "media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsightcdn.com",
     "script-src 'self' https://elfsightcdn.com https://*.elfsightcdn.com https://static.elfsight.com https://*.elfsight.com",
     "connect-src 'self' https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",

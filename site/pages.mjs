@@ -74,11 +74,12 @@ export function nextRideHtml(rides) {
 export function cardHtml(p, i) {
   const ext = p.link && !p.rideAt;
   const href = ext ? p.link : storyPath(p.id);
-  const kind = p.rideAt ? "Ride" : p.youtube ? "Video" : ext ? "Article" : "";
+  const rotw = /^rider of the week/i.test(p.title || "");
+  const kind = rotw ? "Rider of the week" : p.rideAt ? "Ride" : p.youtube ? "Video" : ext ? "Article" : "";
   const thumb = p.photo || (p.youtube && `https://i.ytimg.com/vi/${p.youtube}/hqdefault.jpg`);
   const media = thumb
     ? `<div class="story-media"><img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" width="640" height="400">${kind ? `<span class="story-tag">${kind}</span>` : ""}</div>`
-    : `<div class="story-media story-cover${ext ? " cover-article" : p.rideAt ? " cover-ride" : ""}" aria-hidden="true"><span>${ext ? "Article" : p.rideAt ? "Ride" : "Club news"}</span></div>`;
+    : `<div class="story-media story-cover${rotw ? " cover-rotw" : ext ? " cover-article" : p.rideAt ? " cover-ride" : ""}" aria-hidden="true"><span>${rotw ? "Rider of the week" : ext ? "Article" : p.rideAt ? "Ride" : "Club news"}</span></div>`;
   const date = p.rideAt ? `Ride · ${rideShort(p.rideAt)}` : dayLong(p.date) + (ext ? ` · from ${p.linkSite || siteOf(p.link)}` : "");
   const text = (p.body || p.linkDesc || "").replace(/\s+/g, " ").trim();
   const ex = text ? `<p>${esc(text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text)}</p>` : "";

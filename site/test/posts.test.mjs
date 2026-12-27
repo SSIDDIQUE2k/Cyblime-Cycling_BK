@@ -197,3 +197,10 @@ test("the same post sent twice in a row is saved once", async () => {
   assert.equal(a.post.id, b.post.id);
   assert.equal(saved().filter((p) => p.title === "Twin check").length, 1);
 });
+
+test("rider of the week posts get their own label", async () => {
+  const res = await send("/admin/api/posts", { method: "POST", body: { title: "Rider of the week: Sam", body: "Sam rode 120 miles." } });
+  assert.equal(res.status, 200);
+  const home = await (await fetch(BASE + "/")).text();
+  assert.match(home, /cover-rotw" aria-hidden="true"><span>Rider of the week<\/span>/);
+});

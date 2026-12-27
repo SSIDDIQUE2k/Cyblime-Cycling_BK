@@ -66,6 +66,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     lapStart = performance.now();          // next lap starts straight away
     lapNoEl.textContent = String(laps + 1);
     shareBtn.hidden = false;
+    const ride = $("odo-ride"), next = $("next-ride");
+    if (ride) { if (next) ride.href = next.href; ride.hidden = false; }
     if (!reduceMotion) { flag.classList.remove("go"); void flag.offsetWidth; flag.classList.add("go"); }
     return pb;
   }

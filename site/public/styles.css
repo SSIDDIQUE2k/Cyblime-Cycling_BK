@@ -184,6 +184,8 @@ a { color: inherit; }
   font-family: var(--display); font-size: var(--step-3); line-height: 1; margin: 0 0 .35rem;
   font-variant-numeric: tabular-nums; color: var(--lane);
 }
+.odo-ride { display: inline-block; margin-top: .25rem; font-weight: 700; color: var(--lane); text-underline-offset: 3px; }
+.odo-ride[hidden] { display: none; }
 .odo-note { font-size: var(--step--1); color: #c8cbc4; margin: 0; min-height: 2.6em; }
 
 .odo-timer { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0 0 .4rem; font-size: var(--step--1); color: #dfe1dc; font-variant-numeric: tabular-nums; }
@@ -217,6 +219,13 @@ a { color: inherit; }
 .pulse-count { font-size: var(--step-1); font-weight: 600; margin: 0; max-width: 40ch; color: #15181b; }
 .pulse-count strong { font-family: var(--display); font-weight: 400; font-size: 1.4em; color: var(--paint); }
 
+.board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "week rides" "links rides"; gap: 1.25rem; align-items: start; }
+.board-week { grid-area: week; }
+.board-rides { grid-area: rides; }
+.tiles.board-links { grid-area: links; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.widget-card { background: #fff; border-radius: 14px; box-shadow: 6px 6px 0 #15181b; overflow: hidden; padding: .35rem; }
+.strava-widget { display: block; width: 100%; border: 0; }
+@media (max-width: 760px) { .board { grid-template-columns: 1fr; grid-template-areas: "week" "rides" "links"; } .tiles.board-links { grid-template-columns: 1fr; } }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
 .tile {
   display: grid; gap: .5rem; height: 100%; box-sizing: border-box;
@@ -225,8 +234,8 @@ a { color: inherit; }
   box-shadow: 6px 6px 0 #15181b; transition: transform .15s ease, box-shadow .15s ease;
 }
 .tile:hover, .tile:focus-visible { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 #15181b; }
-.tiles li:nth-child(2) .tile { background: var(--paint); color: var(--asphalt); }
-.tiles li:nth-child(3) .tile { background: #c94a17; color: #fff; }
+.tiles li:nth-child(1) .tile { background: var(--paint); color: var(--asphalt); }
+.tiles li:nth-child(2) .tile { background: #c94a17; color: #fff; }
 .tile-k { font-family: var(--display); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1; overflow-wrap: anywhere; }
 .tile-t { font-weight: 600; }
 
@@ -253,6 +262,7 @@ a { color: inherit; }
 .story-cover { --cover: var(--teal-deep); display: grid; place-items: center; background-color: var(--cover); background-image: repeating-linear-gradient(90deg, var(--lane) 0 28px, transparent 28px 52px); background-size: 100% 6px; background-position: 0 50%; background-repeat: no-repeat; }
 .story-cover.cover-article { --cover: var(--asphalt-2); }
 .story-cover.cover-ride { --cover: var(--grass); }
+.story-cover.cover-rotw { --cover: #a83c12; }
 .story-cover span { font-family: var(--display); font-size: clamp(1.4rem, 3vw, 1.9rem); color: var(--paint); background: var(--cover); padding: .2rem .9rem; border-radius: 8px; }
 .story-tag { position: absolute; left: .6rem; top: .6rem; background: #c94a17; color: #fff; font-weight: 700; font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; }
 .story-first .story-media::after { content: "Newest"; position: absolute; right: .6rem; top: .6rem; background: var(--lane); color: var(--asphalt); font-weight: 800; font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; }
