@@ -57,7 +57,6 @@ a { color: inherit; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--lane); color: var(--asphalt); padding: .5rem 1rem; z-index: 10; }
 .skip:focus { left: 1rem; }
 
-/* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 48px; padding: .75rem 1.4rem;
@@ -76,13 +75,37 @@ a { color: inherit; }
 .btn-strava:hover { background: #e34402; }
 .btn-line-dark { border-color: var(--asphalt); color: var(--asphalt); background: transparent; }
 
-/* ---------- header ---------- */
 .top {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: .75rem var(--gutter);
   position: sticky; top: 0; z-index: 20; background: var(--asphalt);
-  border-bottom: 2px dashed rgba(245, 197, 24, .5);
 }
+.road { position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: #1d2024; pointer-events: none;
+  background-image: repeating-linear-gradient(90deg, rgba(245,197,24,.55) 0 14px, transparent 14px 26px); background-size: 100% 2px; background-position: 0 50%; background-repeat: repeat-x; }
+.road-done { position: absolute; inset: 0; background: var(--orange); transform-origin: left center; transform: scaleX(var(--p, 0)); }
+.road-bike { position: absolute; bottom: 4px; left: 0; width: 34px; height: 20px; transform: translateX(calc(var(--p, 0) * (100vw - 40px))); }
+.road-bike circle, .road-bike path { fill: none; stroke: var(--paint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.road-bike .frame { stroke: var(--lane); }
+.road-bike .wheel { transform-box: fill-box; transform-origin: center; transform: rotate(calc(var(--p, 0) * 2880deg)); }
+@media (prefers-reduced-motion: reduce) { .road-bike .wheel { transform: none; } }
+@media (max-width: 900px) {
+  .road { height: 14px; bottom: -14px; background-size: 100% 2px; }
+  .road-bike { bottom: 1px; width: 21px; height: 12px; transform: translateX(calc(var(--p, 0) * (100vw - 26px))); }
+  .road-bike circle, .road-bike path { stroke-width: 3; }
+}
+
+.news { display: flex; align-items: stretch; background: var(--lane); color: var(--asphalt); border-bottom: 2px solid var(--asphalt); }
+.news[hidden] { display: none; }
+.news-link { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .85rem var(--gutter); text-decoration: none; color: inherit; min-width: 0; }
+.news-tag { background: var(--asphalt); color: var(--lane); font-weight: 800; font-size: .8rem; letter-spacing: .02em; padding: .2rem .65rem; border-radius: 999px; animation: news-pulse 2.4s ease-in-out 3; }
+.news-title { font-family: var(--display); font-size: clamp(1rem, 2.6vw, 1.3rem); line-height: 1.15; overflow-wrap: anywhere; }
+.news-read { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; margin-left: auto; }
+.news-link:hover .news-read, .news-link:focus-visible .news-read { text-decoration-color: var(--orange); }
+.news-close { flex: none; width: 52px; border: 0; border-left: 2px solid rgba(42,46,51,.25); background: transparent; color: var(--asphalt); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.news-close:hover { background: rgba(42,46,51,.1); }
+@keyframes news-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(42,46,51,.45); } 50% { box-shadow: 0 0 0 6px rgba(42,46,51,0); } }
+@media (prefers-reduced-motion: reduce) { .news-tag { animation: none; } }
+.nav-new::after { content: ""; display: inline-block; vertical-align: super; margin-left: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
 .brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; }
 .brand span { font-family: var(--display); font-size: 1.05rem; }
 .top nav { display: flex; align-items: center; gap: 1.5rem; margin-left: auto; }
@@ -91,7 +114,6 @@ a { color: inherit; }
 .top .nav-join { text-decoration: none; font-weight: 600; font-size: var(--step--1); color: #fff; background: #c94a17; padding: .55rem 1rem; border-radius: 999px; }
 .top .nav-join:hover { color: #fff; background: #a83c12; }
 
-/* ---------- hero ---------- */
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -101,7 +123,6 @@ a { color: inherit; }
   position: relative;
   overflow: hidden;
 }
-/* painted bike-lane stripe down the middle of the road */
 .hero::before {
   content: ""; position: absolute; top: 0; bottom: 0; left: 52%;
   width: 6px; transform: translateX(-50%);
@@ -156,7 +177,6 @@ a { color: inherit; }
 .btn-small { padding: .5rem 1rem; font-size: var(--step--1); margin-top: .5rem; background: transparent; color: var(--paint); border: 2px solid var(--paint); }
 .btn-small:hover { background: var(--paint); color: var(--asphalt); }
 
-/* finish-line burst: a checkered flag that pops when a lap is done */
 .flag {
   position: absolute; top: 8%; left: 50%; width: 120px; height: 80px; margin-left: -60px;
   background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 20px 20px;
@@ -172,7 +192,6 @@ a { color: inherit; }
   100% { opacity: 0; transform: scale(1) translateY(-30px) rotate(0); }
 }
 
-/* ---------- club pulse ---------- */
 .pulse {
   background: var(--teal); color: var(--asphalt);
   padding: clamp(3rem, 7vw, 5.5rem) var(--gutter);
@@ -196,7 +215,6 @@ a { color: inherit; }
 .tile-k { font-family: var(--display); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1; overflow-wrap: anywhere; }
 .tile-t { font-weight: 600; }
 
-/* ---------- ride card ---------- */
 .cardsec {
   background: var(--paint); color: var(--asphalt);
   padding: clamp(3rem, 7vw, 5.5rem) var(--gutter);
@@ -233,7 +251,6 @@ a { color: inherit; }
 .bib-stats dt { font-size: .75rem; font-weight: 600; color: #5b6168; }
 .bib-stats dd { margin: 0; font-weight: 800; font-size: var(--step-0); font-variant-numeric: tabular-nums; }
 
-/* ---------- instagram ---------- */
 .gram { background: var(--asphalt-2); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); display: grid; gap: 2rem; justify-items: start; }
 .gram h2 { font-size: var(--step-3); margin-bottom: .75rem; }
 .gram-head p { font-size: var(--step-1); margin: 0; max-width: 40ch; color: #dfe1dc; }
@@ -250,7 +267,6 @@ a { color: inherit; }
 .gram-posts.gram-elfsight { display: block; }
 .gram .btn-dark { background: var(--paint); color: var(--asphalt); }
 
-/* ---------- club stories ---------- */
 .stories { background: var(--paint); color: var(--asphalt); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); display: grid; gap: 1.5rem; justify-items: start; border-top: 2px dashed rgba(42, 46, 51, .25); }
 .stories h2 { font-size: var(--step-3); }
 .stories-lead { font-size: var(--step-1); font-weight: 600; margin: -.5rem 0 .5rem; max-width: 34ch; }
@@ -259,12 +275,12 @@ a { color: inherit; }
 .story-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; background: var(--asphalt); border: 2px solid var(--asphalt); box-shadow: 5px 5px 0 var(--asphalt); margin-bottom: .5rem; }
 .story-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .story-tag { position: absolute; left: .6rem; top: .6rem; background: #c94a17; color: #fff; font-weight: 700; font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; }
+.story-first .story-media::after { content: "Newest"; position: absolute; right: .6rem; top: .6rem; background: var(--lane); color: var(--asphalt); font-weight: 800; font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; }
 .story time { font-size: var(--step--1); font-weight: 600; color: #4d535a; }
 .story h3 { font-family: var(--display); font-weight: 400; font-size: var(--step-1); line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
 .story-link:hover h3, .story-link:focus-visible h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-color: var(--orange); }
 .story p { margin: 0; color: #3a3f45; }
 
-/* ---------- one story ---------- */
 .post { background: var(--paint); color: var(--asphalt); padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) clamp(3rem, 7vw, 5.5rem); }
 .post-inner { max-width: 44rem; margin: 0 auto; display: grid; gap: 1.25rem; }
 .post-back { font-weight: 700; color: var(--asphalt); }
@@ -281,7 +297,6 @@ a { color: inherit; }
 .post-body a { color: #137786; font-weight: 600; overflow-wrap: anywhere; }
 .post-missing { font-size: var(--step-1); }
 
-/* ---------- ride with us ---------- */
 .ride { background: var(--paint); color: var(--asphalt); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
 .ride h2 { font-size: var(--step-3); margin-bottom: 1rem; }
 .ride-lead { font-size: var(--step-1); font-weight: 600; max-width: 34ch; margin: 0 0 2.5rem; }
@@ -297,12 +312,10 @@ a { color: inherit; }
 .bring ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
 .bring li { background: #fff; border: 2px solid var(--asphalt); border-radius: 999px; padding: .4rem 1rem; font-weight: 600; }
 
-/* ---------- 404 ---------- */
 .lost { min-height: 70vh; }
 .lost h1 { font-size: var(--step-4); line-height: .95; margin-bottom: 1rem; }
 .lost-note { font-size: var(--step-1); max-width: 34ch; }
 
-/* ---------- how we ride ---------- */
 .how { padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
 .how h2 { font-size: var(--step-3); margin-bottom: 2.5rem; }
 .rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
@@ -312,7 +325,6 @@ a { color: inherit; }
 .rules h3 { font-size: var(--step-1); margin-bottom: .75rem; }
 .rules p { color: #d4d7d1; margin: 0; }
 
-/* ---------- footer ---------- */
 .foot {
   display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;
   padding: 2.5rem var(--gutter) 3rem;
@@ -323,7 +335,6 @@ a { color: inherit; }
 .links a { font-weight: 600; }
 .links a:hover { color: var(--lane); }
 
-/* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .hero, .cardsec { grid-template-columns: 1fr; }
   .hero::before { display: none; }

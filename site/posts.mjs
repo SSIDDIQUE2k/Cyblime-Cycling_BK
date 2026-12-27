@@ -1,10 +1,3 @@
-// Club stories: blog posts with an optional photo and YouTube video.
-// Posted from /admin (password in ADMIN_PASSWORD), shown on the main site.
-//
-// Env:
-//   ADMIN_PASSWORD   turns the admin page on. Long and unique; set it in Railway.
-//   DATA_DIR         where posts and photos are kept. On Railway, add a volume
-//                    mounted at /data (the default) or posts are lost on redeploy.
 
 import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -20,7 +13,6 @@ const MAX_BODY = 8 * 1024 * 1024; // a photo up to ~6 MB arrives base64-encoded
 
 export const adminEnabled = () => PASSWORD.length >= 8;
 
-// ---------------------------------------------------------------- storage
 let cache = null;
 
 async function load() {
@@ -46,7 +38,6 @@ export async function publishedPosts() {
   return list.filter((p) => !p.draft).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(publicPost);
 }
 
-// ---------------------------------------------------------------- input checks
 export function youtubeId(input) {
   const s = String(input || "").trim();
   if (!s) return null;
@@ -89,7 +80,6 @@ async function removePhoto(path) {
 
 class UserError extends Error {}
 
-// ---------------------------------------------------------------- sessions
 const key = () => createHash("sha256").update(`cyblime-admin:${PASSWORD}`).digest();
 const sign = (v) => createHmac("sha256", key()).update(v).digest("base64url");
 
@@ -116,7 +106,6 @@ function samePassword(given) {
   return timingSafeEqual(a, b);
 }
 
-// 10 wrong passwords per 15 minutes per address, then a pause.
 const attempts = new Map();
 function clientIp(req) {
   return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
@@ -132,7 +121,6 @@ function failed(ip) {
   else a.count++;
 }
 
-// A form on another site can't post here: the request must come from this site.
 function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return req.headers["sec-fetch-site"] === "same-origin";
@@ -151,10 +139,8 @@ async function readJson(req) {
   catch { throw new UserError("Couldn't read that request."); }
 }
 
-// ---------------------------------------------------------------- routes
 const MEDIA_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
-// Returns true when it handled the request.
 export async function handlePosts(req, res, url, send) {
   const json = (status, data, extra = {}) =>
     send(res, status, JSON.stringify(data), { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra });
@@ -201,7 +187,6 @@ export async function handlePosts(req, res, url, send) {
     if (!loggedIn(req)) { json(401, { error: "Signed out. Sign in again." }); return true; }
 
     if (path === "/admin/api/session") {
-      // Without a mounted volume, Railway wipes posts and photos on every redeploy.
       const persistent = Boolean(process.env.DATA_DIR) || existsSync("/data");
       json(200, { ok: true, persistent });
       return true;

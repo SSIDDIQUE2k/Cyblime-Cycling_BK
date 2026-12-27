@@ -1,12 +1,6 @@
-// Cyblime Cycling Club — page behaviour.
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ------------------------------------------------------------------
-   Pedal toy: spin the crank, ride the Prospect Park loop.
-   One lap of the real loop is 3.35 mi; here one crank turn = 0.25 mi
-   so a lap takes about 13 spins.
------------------------------------------------------------------- */
 (function pedalToy() {
   const LAP_MI = 3.35;
   const MI_PER_TURN = 0.25;
@@ -30,7 +24,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let moved = false;
   let raf = null;
 
-  // Lap timing: the clock starts on the first push of each lap.
   const lapNoEl = $("lap-no");
   const lapTimeEl = $("lap-time");
   const bestEl = $("best-time");
@@ -38,7 +31,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const flag = $("flag");
   const store = {
     get() { try { return Number(localStorage.getItem("cy_best_lap")) || 0; } catch { return 0; } },
-    set(v) { try { localStorage.setItem("cy_best_lap", String(v)); } catch { /* private mode */ } },
+    set(v) { try { localStorage.setItem("cy_best_lap", String(v)); } catch {} },
   };
   let best = store.get();
   let lapStart = 0;       // ms timestamp when the current lap started; 0 = not started
@@ -56,7 +49,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     lapStart = performance.now();
     if (!tick) tick = setInterval(() => {
       showTime();
-      // Stop the clock if the rider walks away mid-lap for a while.
       if (!dragging && !spaceHeld && velocity < 0.2 && performance.now() - lastPush > 8000) resetLap();
     }, 100);
   }
@@ -153,7 +145,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   crank.addEventListener("pointerup", release);
   crank.addEventListener("pointercancel", release);
 
-  // Keyboard: hold space/enter to pedal; arrow right for a single push.
   crank.addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
@@ -167,21 +158,19 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (e.key === " " || e.key === "Enter") spaceHeld = false;
   });
   crank.addEventListener("blur", () => { spaceHeld = false; });
-  // Plain click/tap with no drag still moves you a bit.
   crank.addEventListener("click", (e) => { if (e.detail > 0 && !moved) advance(60); });
 
-  // Share card: a square image of the last lap, shared or downloaded.
   shareBtn.addEventListener("click", async () => {
     const c = document.createElement("canvas");
     c.width = 1080; c.height = 1080;
     const g = c.getContext("2d");
-    try { await document.fonts.ready; } catch { /* fonts optional */ }
+    try { await document.fonts.ready; } catch {}
     g.fillStyle = "#2a2e33"; g.fillRect(0, 0, 1080, 1080);
     g.fillStyle = "#f5c518";
     for (let y = 40; y < 1080; y += 70) g.fillRect(1000, y, 10, 38);   // bike-lane stripe
     const logo = new Image();
     logo.src = "/img/logo.png";
-    try { await logo.decode(); g.drawImage(logo, 80, 80, 160, 160); } catch { /* skip logo */ }
+    try { await logo.decode(); g.drawImage(logo, 80, 80, 160, 160); } catch {}
     g.textBaseline = "top";
     g.fillStyle = "#f7f7f2"; g.font = "64px Bungee, 'Arial Black', sans-serif";
     g.fillText("I RODE A LAP", 80, 330);
@@ -213,9 +202,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   draw();
 })();
 
-/* ------------------------------------------------------------------
-   Club pulse: club-level facts when Strava API access is set up.
------------------------------------------------------------------- */
 (async function clubPulse() {
   try {
     const res = await fetch("/api/club");
@@ -231,17 +217,13 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
 
 
-    // The ride card stays hidden until Strava sign-in is switched on (RIDE_CARD=on).
     if (club.connect) {
       $("card").hidden = false;
       $("nav-card").hidden = false;
     }
-  } catch { /* page still works without live data */ }
+  } catch {}
 })();
 
-/* ------------------------------------------------------------------
-   Ride card: stats arrive from the Strava callback into this tab only.
------------------------------------------------------------------- */
 (function rideCard() {
   const msg = $("card-msg");
   const params = new URLSearchParams(location.search);
@@ -272,7 +254,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("s-big").textContent = `${fmt(card.biggest_climb_ft)} ft`;
   $("s-all").textContent = fmt(card.all.miles);
 
-  // Count the big number up once — it answers the rider's own action.
   const target = card.ytd.miles;
   const numEl = $("bib-number");
   if (reduceMotion || target < 2) numEl.textContent = fmt(target);
@@ -296,10 +277,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
 })();
 
-/* ------------------------------------------------------------------
-   Instagram: official post embeds for the links in /instagram.json.
-   No Instagram login, keys or scripts; edit the JSON file to change them.
------------------------------------------------------------------- */
 (async function gram() {
   const box = $("gram-posts");
   if (!box) return;
@@ -307,7 +284,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   try {
     const cfg = await fetch("/instagram.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 
-    // 1) Elfsight Instagram Feed widget, styled in Elfsight's editor
     const elf = String(cfg.elfsightWidget || "").trim().replace(/^elfsight-app-/, "");
     if (/^[a-f0-9-]{20,}$/i.test(elf)) {
       const holder = document.createElement("div");
@@ -324,7 +300,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       return;
     }
 
-    // 2) Automatic: latest club posts from the server (Behold feed, refreshed daily)
     const live = await fetch("/api/instagram").then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
     if (live.posts && live.posts.length) {
       box.classList.add("gram-grid");
@@ -345,7 +320,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       show();
       return;
     }
-    // 3) Fallback: hand-picked post links as official embeds
     const posts = Array.isArray(cfg.posts) ? cfg.posts : [];
     const ids = posts
       .map((u) => String(u).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/))
@@ -361,16 +335,11 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       box.append(f);
     }
     show();
-  } catch { /* section stays hidden */ }
+  } catch {}
 })();
 
-// Show the Elfsight posts in a random order on each visit. The widget draws
-// inside an open shadow root; posts are moved within their own grid so the
-// keyboard order matches what people see. Posts added by "See More Posts"
-// are shuffled among themselves and stay after the first batch.
 function shuffleElfsight(box) {
   const POST = '[class*="Post__PostRoot"]';
-  // The widget may redraw and put some posts back; the observer restores ours.
   const wanted = [];
   let busy = false;
   const mix = (grid) => {
@@ -402,8 +371,6 @@ function shuffleElfsight(box) {
   }, 500);
 }
 
-// ---------------------------------------------------------------- club stories
-// Posts the club adds at /admin. The section stays hidden until there is one.
 (async function stories() {
   const sec = $("stories"), list = $("story-list"), more = $("stories-more");
   if (!sec) return;
@@ -418,9 +385,9 @@ function shuffleElfsight(box) {
     const t = new Date(`${d}T12:00:00`);
     return isNaN(t) ? "" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   };
-  const card = (p) => {
+  const card = (p, i) => {
     const li = document.createElement("li");
-    li.className = "story";
+    li.className = i === 0 ? "story story-first" : "story";
     const a = document.createElement("a");
     a.href = `/story.html?id=${encodeURIComponent(p.id)}`;
     a.className = "story-link";
@@ -456,7 +423,7 @@ function shuffleElfsight(box) {
   const PAGE = 6;
   let shown = 0;
   const showMore = () => {
-    posts.slice(shown, shown + PAGE).forEach((p) => list.append(card(p)));
+    posts.slice(shown, shown + PAGE).forEach((p, k) => list.append(card(p, shown + k)));
     shown = Math.min(posts.length, shown + PAGE);
     more.hidden = shown >= posts.length;
   };
@@ -464,4 +431,36 @@ function shuffleElfsight(box) {
   showMore();
   sec.hidden = false;
   $("nav-stories").hidden = false;
+
+  const newest = posts[0];
+  let seen = "";
+  try { seen = localStorage.getItem("cy_story_seen") || ""; } catch {}
+  const markSeen = () => {
+    try { localStorage.setItem("cy_story_seen", newest.id); } catch {}
+    $("news").hidden = true;
+    $("nav-stories").classList.remove("nav-new");
+  };
+  if (seen !== newest.id) {
+    $("news-title").textContent = newest.title;
+    $("news-link").href = `/story.html?id=${encodeURIComponent(newest.id)}`;
+    $("news-link").addEventListener("click", markSeen);
+    $("news-close").addEventListener("click", markSeen);
+    $("news").hidden = false;
+    $("nav-stories").classList.add("nav-new");
+    $("nav-stories").setAttribute("aria-label", "Stories, new story");
+  }
+})();
+
+(function road() {
+  const root = document.documentElement;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = root.scrollHeight - innerHeight;
+    root.style.setProperty("--p", max > 0 ? Math.min(1, Math.max(0, scrollY / max)).toFixed(4) : "0");
+  };
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+  update();
 })();

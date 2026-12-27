@@ -1,22 +1,3 @@
-// Cyblime Cycling Club — site server.
-// No dependencies: Node 22+ only.
-//
-// Env:
-//   PORT                       set by Railway
-//   STRAVA_CLIENT_ID           from strava.com/settings/api
-//   STRAVA_CLIENT_SECRET       from strava.com/settings/api
-//   STRAVA_REFRESH_TOKEN       a club member's refresh token (scope: read) — used only for club info
-//   STRAVA_CLUB_ID             defaults to 762372
-//   STRAVA_CLUB_WIDGET         optional: overrides the built-in club widget code
-//                              (https://www.strava.com/clubs/<id>/latest-rides/<CODE>?show_rides=true)
-//   RIDE_CARD                  set to "on" once Strava allows more than 1 connected athlete
-//   ADMIN_PASSWORD             turns on the posting page at /admin (see posts.mjs)
-//   DATA_DIR                   where posts are kept; defaults to a Railway volume at /data
-//   PUBLIC_URL                 e.g. https://web-production-abb25.up.railway.app (for the OAuth redirect)
-//
-// Strava's API agreement (§2.3) only lets us show a rider's data to that rider,
-// so the "your ride card" flow never stores tokens or stats on the server:
-// the callback hands the stats straight to that rider's browser.
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -26,9 +7,6 @@ import { fileURLToPath } from "node:url";
 import { handlePosts } from "./posts.mjs";
 import { chownSync, readdirSync, existsSync as _exists } from "node:fs";
 
-// Railway mounts the storage volume owned by root. Start as root, give the
-// volume to the unprivileged "node" user, then drop to that user before
-// serving anything.
 (function dropRoot() {
   if (typeof process.getuid !== "function" || process.getuid() !== 0) return;
   const UID = 1000, GID = 1000; // "node" in the official image
@@ -53,9 +31,7 @@ const PORT = Number(process.env.PORT || 8000);
 const CLUB_ID = process.env.STRAVA_CLUB_ID || "762372";
 const CLIENT_ID = process.env.STRAVA_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET || "";
-// Ride cards stay off until Strava raises the app's athlete limit above 1.
 const RIDE_CARD = Boolean(CLIENT_ID && CLIENT_SECRET && process.env.RIDE_CARD === "on");
-// Public embed code from the club page (Share Club Activities). Not a secret; it never expires.
 const WIDGET = (process.env.STRAVA_CLUB_WIDGET || "0a98b07249a51bc431e896e6fb7be559b91b16ce").replace(/[^a-zA-Z0-9]/g, "");
 
 const TYPES = {
@@ -79,7 +55,6 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "Content-Security-Policy": [
     "default-src 'self'",
-    // Elfsight's Instagram widget loads its own script, styles, images and data.
     "img-src 'self' data: blob: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com https://i.ytimg.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
     "font-src https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
@@ -91,11 +66,6 @@ const SECURITY_HEADERS = {
   ].join("; "),
 };
 
-// ---------------------------------------------------------------- Instagram
-// The club's latest posts come from a free Behold.so JSON feed (Behold keeps the
-// Instagram connection alive). Put the feed URL in public/instagram.json as
-// "beholdFeed", or set BEHOLD_FEED. Fetched at most once a day, so the free plan's
-// monthly view limit is never reached however many people visit.
 let gramCache = { at: 0, feed: "", posts: [] };
 
 async function beholdFeedUrl() {
@@ -129,13 +99,11 @@ async function getInstagram() {
     return posts;
   } catch (err) {
     console.error("instagram feed failed:", err.message);
-    // keep showing the last good posts; try again in an hour
     gramCache = { at: Date.now() - 23 * 60 * 60 * 1000, feed, posts: gramCache.feed === feed ? gramCache.posts : [] };
     return gramCache.posts;
   }
 }
 
-// ---------------------------------------------------------------- Strava
 let token = { access: "", expires: 0, refresh: process.env.STRAVA_REFRESH_TOKEN || "" };
 let clubCache = { at: 0, data: null };
 
@@ -173,7 +141,6 @@ async function getClub() {
       throw new Error(`club ${res.status}: ${detail}`);
     }
     const c = await res.json();
-    // Club-level facts only — never individual members' activities.
     const data = {
       ...base,
       live: true,
@@ -187,7 +154,6 @@ async function getClub() {
     return data;
   } catch (err) {
     console.error("club fetch failed:", err.message);
-    // Back off for 10 minutes so a failing Strava call isn't repeated on every page view.
     const fallback = clubCache.data || { ...base, live: false };
     clubCache = { at: Date.now() - 50 * 60 * 1000, data: fallback };
     return fallback;
@@ -222,7 +188,6 @@ function rideCard(athlete, stats) {
   };
 }
 
-// ---------------------------------------------------------------- HTTP
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { ...SECURITY_HEADERS, ...headers });
   res.end(body);
@@ -242,7 +207,7 @@ async function serveStatic(req, res, pathname) {
   try {
     const body = await readFile(file);
     const ext = extname(file);
-    const cache = ext === ".html" ? "no-cache" : "public, max-age=86400";
+    const cache = [".html", ".js", ".css", ".json"].includes(ext) ? "no-cache" : "public, max-age=86400";
     const extra = p.startsWith("/admin") ? { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } : {};
     send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, ...extra });
   } catch {
@@ -313,8 +278,6 @@ const server = createServer(async (req, res) => {
         return back("failed");
       }
       const card = rideCard(t.athlete, await sres.json());
-      // The access token is used once here and never stored; it expires on its own.
-      // Hand the card to this rider's browser only. Nothing is stored server-side.
       const nonce = randomBytes(16).toString("base64");
       const html = `<!doctype html><meta charset="utf-8"><title>Loading your card…</title>
 <script nonce="${nonce}">sessionStorage.setItem("cy_card", ${JSON.stringify(JSON.stringify(card)).replace(/</g, "\\u003c")});location.replace("/#card");</script>`;

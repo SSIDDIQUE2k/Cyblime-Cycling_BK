@@ -1,4 +1,3 @@
-// One club story: /story.html?id=<post id>
 const box = document.getElementById("post");
 const status = document.getElementById("post-status");
 
@@ -9,8 +8,6 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
-// Plain text in, safe paragraphs out: blank lines start a paragraph,
-// single line breaks stay, and web addresses become links.
 function renderBody(text) {
   const frag = document.createDocumentFragment();
   for (const para of text.split(/\n{2,}/)) {
@@ -33,7 +30,6 @@ function renderBody(text) {
 
 function video(id, title) {
   const wrap = el("div", { className: "post-video" });
-  // The YouTube player only loads when someone presses play.
   const btn = el("button", { type: "button", ariaLabel: `Play video: ${title}` },
     el("img", { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: "", loading: "lazy" }),
     el("span", { className: "play", textContent: "Play video" }));

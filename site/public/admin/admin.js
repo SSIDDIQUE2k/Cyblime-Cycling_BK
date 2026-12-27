@@ -1,4 +1,3 @@
-// CyBlime posting page: sign in, write, edit and delete club stories.
 const $ = (id) => document.getElementById(id);
 const views = ["signin", "posts", "editor"];
 let posts = [];
@@ -51,7 +50,6 @@ function ytId(s) {
   } catch { return null; }
 }
 
-// ---------------------------------------------------------------- list
 function renderList() {
   const list = $("list");
   list.replaceChildren();
@@ -115,7 +113,6 @@ async function remove(p) {
   } catch (e) { notice(e.message); }
 }
 
-// ---------------------------------------------------------------- editor
 function setPhotoPreview(src) {
   const img = $("photo-preview");
   img.hidden = !src;
@@ -150,7 +147,6 @@ function openEditor(p = null) {
   show("editor");
 }
 
-// Shrink big phone photos before upload. Redrawing also strips location data.
 async function shrink(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   if (!bmp) throw new Error("Couldn't open that photo. Try a JPG or PNG.");
@@ -199,7 +195,6 @@ async function save(draft) {
   }
 }
 
-// ---------------------------------------------------------------- events
 $("signin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("signin-error").textContent = "";
