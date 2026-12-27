@@ -320,6 +320,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       sc.async = true;
       document.head.append(sc);
       show();
+      shuffleElfsight(box);
       return;
     }
 
@@ -362,3 +363,41 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     show();
   } catch { /* section stays hidden */ }
 })();
+
+// Show the Elfsight posts in a random order on each visit. The widget draws
+// inside an open shadow root; posts are moved within their own grid so the
+// keyboard order matches what people see. Posts added by "See More Posts"
+// are shuffled among themselves and stay after the first batch.
+function shuffleElfsight(box) {
+  const POST = '[class*="Post__PostRoot"]';
+  // The widget may redraw and put some posts back; the observer restores ours.
+  const wanted = [];
+  let busy = false;
+  const mix = (grid) => {
+    if (busy) return;
+    const posts = [...grid.children].filter((c) => c.matches(POST));
+    const fresh = posts.filter((c) => !wanted.includes(c));
+    for (let i = fresh.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+    }
+    wanted.push(...fresh);
+    for (let i = wanted.length - 1; i >= 0; i--) if (!wanted[i].isConnected) wanted.splice(i, 1);
+    const now = [...grid.children].filter((c) => c.matches(POST));
+    if (now.every((c, i) => c === wanted[i])) return;
+    busy = true;
+    wanted.forEach((c) => grid.append(c));
+    busy = false;
+  };
+  let tries = 0;
+  const find = setInterval(() => {
+    tries++;
+    const host = [...box.querySelectorAll("*")].find((e) => e.shadowRoot);
+    const first = host && host.shadowRoot.querySelector(POST);
+    if (!first) { if (tries > 60) clearInterval(find); return; }
+    clearInterval(find);
+    const grid = first.parentElement;
+    mix(grid);
+    new MutationObserver(() => mix(grid)).observe(grid, { childList: true });
+  }, 500);
+}
