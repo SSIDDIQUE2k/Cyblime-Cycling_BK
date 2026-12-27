@@ -24,6 +24,29 @@ import { extname, join, normalize } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { handlePosts } from "./posts.mjs";
+import { chownSync, readdirSync, existsSync as _exists } from "node:fs";
+
+// Railway mounts the storage volume owned by root. Start as root, give the
+// volume to the unprivileged "node" user, then drop to that user before
+// serving anything.
+(function dropRoot() {
+  if (typeof process.getuid !== "function" || process.getuid() !== 0) return;
+  const UID = 1000, GID = 1000; // "node" in the official image
+  const dir = process.env.DATA_DIR || "/data";
+  const own = (p) => {
+    try { chownSync(p, UID, GID); } catch {}
+    let kids = [];
+    try { kids = readdirSync(p, { withFileTypes: true }); } catch {}
+    for (const k of kids) {
+      const c = `${p}/${k.name}`;
+      if (k.isDirectory()) own(c); else try { chownSync(c, UID, GID); } catch {}
+    }
+  };
+  if (_exists(dir)) own(dir);
+  process.setgid(GID);
+  process.setuid(UID);
+})();
+
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 8000);
