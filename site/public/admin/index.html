@@ -86,8 +86,8 @@
             <button class="btn btn-line-dark" id="photo-remove" type="button" hidden>Remove photo</button>
           </div>
         </div>
-        <label for="f-alt" id="alt-label" hidden>Describe the photo <span class="opt">(for people who can't see it)</span></label>
-        <input id="f-alt" maxlength="200" hidden placeholder="Riders lined up at the Prospect Park boathouse">
+        <label for="f-alt" id="alt-label" hidden>Describe the photo <span class="opt">(required, for people who can't see it)</span></label>
+        <input id="f-alt" maxlength="200" aria-required="true" hidden placeholder="Riders lined up at the Prospect Park boathouse">
 
         <label for="f-body">Story</label>
         <textarea id="f-body" rows="12" maxlength="20000" aria-describedby="body-help"></textarea>

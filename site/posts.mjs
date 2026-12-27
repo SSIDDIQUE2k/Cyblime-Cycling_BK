@@ -251,6 +251,8 @@ export async function handlePosts(req, res, url, send) {
       const old = i >= 0 ? list[i] : null;
       if (input.id && !old) throw new UserError("That post was deleted.");
 
+      const photoAlt = String(input.photoAlt || "").trim().slice(0, 200);
+      if ((input.photo || (old && input.keepPhoto && old.photo)) && !photoAlt) throw new UserError("Describe the photo for people who can't see it.");
       let photo = old && input.keepPhoto ? old.photo : null;
       if (input.photo) photo = await savePhoto(input.photo);
       else if (!photo && link && input.linkImage) {
@@ -261,7 +263,7 @@ export async function handlePosts(req, res, url, send) {
       const post = {
         id: old ? old.id : `${date}-${randomBytes(4).toString("hex")}`,
         title, date, body,
-        photo, photoAlt: String(input.photoAlt || "").trim().slice(0, 200),
+        photo, photoAlt: photo ? (photoAlt || (link ? `Picture from the article: ${title}`.slice(0, 200) : "")) : "",
         youtube: yt,
         link, linkSite: link ? String(input.linkSite || "").trim().slice(0, 80) : "", linkDesc: link ? String(input.linkDesc || "").trim().slice(0, 400) : "",
         draft: Boolean(input.draft),

@@ -139,3 +139,12 @@ test("a shared article saves its link, and only web links are allowed", async ()
   assert.equal(res.status, 200);
   assert.equal((await res.json()).post.photo, null);
 });
+
+test("a photo can't be posted without a description", async () => {
+  const png = "data:image/png;base64," + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString("base64");
+  const bad = await send("/admin/api/posts", { method: "POST", body: { title: "Photo", body: "x", photo: png } });
+  assert.equal(bad.status, 400);
+  const good = await send("/admin/api/posts", { method: "POST", body: { title: "Photo", body: "x", photo: png, photoAlt: "Riders at the boathouse" } });
+  assert.equal(good.status, 200);
+  assert.equal((await good.json()).post.photoAlt, "Riders at the boathouse");
+});
