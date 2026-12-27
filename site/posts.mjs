@@ -3,13 +3,14 @@ import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { preview, fetchImage, cleanUrl, LinkError } from "./links.mjs";
 
 const DATA = process.env.DATA_DIR || (existsSync("/data") ? "/data" : join(process.cwd(), "data"));
 const POSTS_FILE = join(DATA, "posts.json");
 const MEDIA = join(DATA, "media");
 const PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SESSION_DAYS = 7;
-const MAX_BODY = 8 * 1024 * 1024; // a photo up to ~6 MB arrives base64-encoded
+const MAX_BODY = 8 * 1024 * 1024;
 
 export const adminEnabled = () => PASSWORD.length >= 8;
 
@@ -31,7 +32,7 @@ async function save(list) {
   cache = list;
 }
 
-const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null });
+const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null, link: p.link || null, linkSite: p.linkSite || "", linkDesc: p.linkDesc || "" });
 
 export async function publishedPosts() {
   const list = await load();
@@ -63,7 +64,10 @@ function imageType(buf) {
 async function savePhoto(dataUrl) {
   const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
   if (!m) throw new UserError("The photo must be a JPG, PNG or WebP.");
-  const buf = Buffer.from(m[1], "base64");
+  return storeImage(Buffer.from(m[1], "base64"));
+}
+
+async function storeImage(buf) {
   if (buf.length > 6 * 1024 * 1024) throw new UserError("The photo is over 6 MB. Pick a smaller one.");
   const ext = imageType(buf);
   if (!ext) throw new UserError("That file isn't a JPG, PNG or WebP photo.");
@@ -147,7 +151,9 @@ const FIELDS = {
   post: {
     id: "string", title: "string", date: "string", body: "string", youtube: "string",
     photo: "string?", keepPhoto: "boolean", photoAlt: "string", draft: "boolean",
+    link: "string", linkSite: "string", linkDesc: "string", linkImage: "string",
   },
+  preview: { link: "string" },
 };
 
 export function pick(data, kind) {
@@ -230,7 +236,13 @@ export async function handlePosts(req, res, url, send) {
       const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date : new Date().toISOString().slice(0, 10);
       const yt = youtubeId(input.youtube);
       if (!title) throw new UserError("Give the post a title.");
-      if (!body && !yt && !input.photo && !input.keepPhoto) throw new UserError("Add some words, a photo or a YouTube video.");
+      let link = null;
+      if (input.link) {
+        link = cleanUrl(input.link);
+        if (!link) throw new UserError("That article link doesn't look right. Copy it from the address bar.");
+        link = link.href;
+      }
+      if (!body && !yt && !link && !input.photo && !input.keepPhoto) throw new UserError("Add some words, a photo, a video or an article link.");
       if (yt === undefined) throw new UserError("That YouTube link doesn't look right. Copy it from the video's Share button.");
 
       const list = [...(await load())];
@@ -241,6 +253,9 @@ export async function handlePosts(req, res, url, send) {
 
       let photo = old && input.keepPhoto ? old.photo : null;
       if (input.photo) photo = await savePhoto(input.photo);
+      else if (!photo && link && input.linkImage) {
+        try { photo = await storeImage(await fetchImage(input.linkImage)); } catch {}
+      }
       if (old && old.photo && old.photo !== photo) await removePhoto(old.photo);
 
       const post = {
@@ -248,12 +263,20 @@ export async function handlePosts(req, res, url, send) {
         title, date, body,
         photo, photoAlt: String(input.photoAlt || "").trim().slice(0, 200),
         youtube: yt,
+        link, linkSite: link ? String(input.linkSite || "").trim().slice(0, 80) : "", linkDesc: link ? String(input.linkDesc || "").trim().slice(0, 400) : "",
         draft: Boolean(input.draft),
         updated: new Date().toISOString(),
       };
       if (old) list[i] = post; else list.push(post);
       await save(list);
       json(200, { post });
+      return true;
+    }
+
+    if (path === "/admin/api/preview" && req.method === "POST") {
+      const { link } = pick(await readJson(req), "preview");
+      try { json(200, await preview(link)); }
+      catch (e) { json(400, { error: e instanceof LinkError ? e.message : "Couldn't read that page. You can still fill in the details yourself." }); }
       return true;
     }
 

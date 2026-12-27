@@ -3,7 +3,8 @@ const views = ["signin", "posts", "editor"];
 let posts = [];
 let editing = null;      // post being edited, or null for a new one
 let newPhoto = null;     // data URL of a photo picked in this edit
-let keepPhoto = false;   // keep the post's existing photo
+let keepPhoto = false;
+let linkImage = "";   // keep the post's existing photo
 
 function show(view) {
   views.forEach((v) => ($(v).hidden = v !== view));
@@ -70,7 +71,7 @@ function renderList() {
     const badge = document.createElement("span");
     badge.className = `adm-badge${p.draft ? " draft" : ""}`;
     badge.textContent = p.draft ? "Draft" : "Live";
-    meta.append(badge, `${fmt(p.date)}${p.youtube ? " · video" : ""}`);
+    meta.append(badge, `${fmt(p.date)}${p.youtube ? " · video" : ""}${p.link ? ` · shared from ${p.linkSite || "another site"}` : ""}`);
     info.append(h, meta);
 
     const btns = document.createElement("div");
@@ -139,6 +140,12 @@ function openEditor(p = null) {
   $("f-youtube").value = p && p.youtube ? `https://youtu.be/${p.youtube}` : "";
   $("f-body").value = p ? p.body : "";
   $("f-alt").value = p ? p.photoAlt || "" : "";
+  $("f-link").value = p && p.link ? p.link : "";
+  $("f-linksite").value = p ? p.linkSite || "" : "";
+  $("f-linkdesc").value = p ? p.linkDesc || "" : "";
+  linkImage = "";
+  $("link-img-note").textContent = "";
+  $("link-card").hidden = !(p && p.link);
   $("f-photo").value = "";
   $("form-error").textContent = "";
   $("publish").textContent = p && !p.draft ? "Save changes" : "Publish";
@@ -181,6 +188,10 @@ async function save(draft) {
         photo: newPhoto,
         keepPhoto: !newPhoto && keepPhoto,
         photoAlt: $("f-alt").value,
+        link: $("f-link").value.trim(),
+        linkSite: $("f-linksite").value,
+        linkDesc: $("f-linkdesc").value,
+        linkImage,
         draft,
       }),
     });
@@ -218,6 +229,41 @@ $("cancel").addEventListener("click", () => { notice(""); show("posts"); });
 $("draft").addEventListener("click", () => save(true));
 $("form").addEventListener("submit", (e) => { e.preventDefault(); save(false); });
 $("f-youtube").addEventListener("input", setYtPreview);
+
+$("link-get").addEventListener("click", async () => {
+  const link = $("f-link").value.trim();
+  $("form-error").textContent = "";
+  if (!link) { $("f-link").focus(); return; }
+  const btn = $("link-get");
+  btn.disabled = true;
+  btn.textContent = "Getting…";
+  try {
+    const p = await api("/admin/api/preview", { method: "POST", body: JSON.stringify({ link }) });
+    $("f-link").value = p.link;
+    if (!$("f-title").value.trim()) $("f-title").value = p.title;
+    $("f-linksite").value = p.site;
+    $("f-linkdesc").value = p.description;
+    linkImage = p.image || "";
+    $("link-img-note").textContent = linkImage && !newPhoto && !keepPhoto
+      ? "The article's picture will be saved with the post. Choose your own photo below to use that instead."
+      : "";
+    $("link-card").hidden = false;
+  } catch (e) {
+    $("form-error").textContent = e.message;
+    $("link-card").hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Get preview";
+  }
+});
+
+$("link-remove").addEventListener("click", () => {
+  $("f-link").value = "";
+  $("f-linksite").value = "";
+  $("f-linkdesc").value = "";
+  linkImage = "";
+  $("link-card").hidden = true;
+});
 
 $("f-photo").addEventListener("change", async () => {
   const file = $("f-photo").files[0];

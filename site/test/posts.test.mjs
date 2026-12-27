@@ -48,7 +48,7 @@ test("a normal post saves only the fields the server builds", async () => {
   const res = await send("/admin/api/posts", { method: "POST", body: { title: "Ride recap", body: "Good loop.", draft: false } });
   assert.equal(res.status, 200);
   const [post] = saved();
-  assert.deepEqual(Object.keys(post).sort(), ["body", "date", "draft", "id", "photo", "photoAlt", "title", "updated", "youtube"]);
+  assert.deepEqual(Object.keys(post).sort(), ["body", "date", "draft", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "title", "updated", "youtube"]);
 });
 
 test("extra fields like isAdmin and role are refused and nothing is saved", async () => {
@@ -107,5 +107,35 @@ test("without signing in, or from another site, nothing can be posted", async ()
 test("the public feed shows only public fields", async () => {
   const { posts } = await (await fetch(BASE + "/api/posts")).json();
   assert.ok(posts.length >= 1);
-  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["body", "date", "id", "photo", "photoAlt", "title", "youtube"]);
+  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["body", "date", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "title", "youtube"]);
+});
+
+test("article previews refuse private and local addresses", async () => {
+  for (const link of ["http://127.0.0.1/", "http://localhost/", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/", "http://192.168.1.1/", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://2130706433/", "file:///etc/passwd", "ftp://example.com/", "http://user:pw@example.com/", "http://example.com:8080/"]) {
+    const res = await send("/admin/api/preview", { method: "POST", body: { link } });
+    assert.equal(res.status, 400, link);
+  }
+});
+
+test("article previews refuse extra fields and need sign-in", async () => {
+  assert.equal((await send("/admin/api/preview", { method: "POST", body: { link: "https://example.com/", isAdmin: true } })).status, 400);
+  const saveCookie = cookie;
+  cookie = undefined;
+  assert.equal((await send("/admin/api/preview", { method: "POST", body: { link: "https://example.com/" } })).status, 401);
+  cookie = saveCookie;
+});
+
+test("a shared article saves its link, and only web links are allowed", async () => {
+  const ok = await send("/admin/api/posts", { method: "POST", body: { title: "Worth a read", body: "Good tips.", link: "https://example.com/story#top", linkSite: "Example", linkDesc: "A story." } });
+  assert.equal(ok.status, 200);
+  const { post } = await ok.json();
+  assert.equal(post.link, "https://example.com/story");
+  assert.equal(post.linkSite, "Example");
+  for (const link of ["javascript:alert(1)", "data:text/html,hi", "//example.com"]) {
+    const res = await send("/admin/api/posts", { method: "POST", body: { title: "x", body: "y", link } });
+    assert.equal(res.status, 400, link);
+  }
+  const res = await send("/admin/api/posts", { method: "POST", body: { title: "x", link: "https://example.com/a", linkImage: "http://127.0.0.1/x.png" } });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).post.photo, null);
 });

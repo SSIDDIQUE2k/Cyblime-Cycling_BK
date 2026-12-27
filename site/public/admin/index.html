@@ -51,6 +51,21 @@
     <section class="adm-card" id="editor" hidden aria-labelledby="editor-title">
       <h1 id="editor-title">New post</h1>
       <form id="form" novalidate>
+        <label for="f-link">Sharing an article? <span class="opt">(optional)</span></label>
+        <div class="adm-linkrow">
+          <input id="f-link" inputmode="url" placeholder="https://…" aria-describedby="link-help">
+          <button class="btn btn-line-dark adm-small" id="link-get" type="button">Get preview</button>
+        </div>
+        <p class="adm-help" id="link-help">Paste the article's address. The site shows its headline, picture and source with a button to read it there.</p>
+        <div class="adm-linkcard" id="link-card" hidden>
+          <label for="f-linksite">Source</label>
+          <input id="f-linksite" maxlength="80">
+          <label for="f-linkdesc">Summary on the card</label>
+          <textarea id="f-linkdesc" rows="3" maxlength="400"></textarea>
+          <p class="adm-help" id="link-img-note"></p>
+          <button class="btn linkish" id="link-remove" type="button">Remove article</button>
+        </div>
+
         <label for="f-title">Title</label>
         <input id="f-title" maxlength="140" required>
 
@@ -76,7 +91,7 @@
 
         <label for="f-body">Story</label>
         <textarea id="f-body" rows="12" maxlength="20000" aria-describedby="body-help"></textarea>
-        <p class="adm-help" id="body-help">Leave an empty line between paragraphs. Web links turn into links by themselves.</p>
+        <p class="adm-help" id="body-help">For a shared article, write a sentence or two in your own words about why it's worth reading. Don't paste the article itself. Leave an empty line between paragraphs.</p>
 
         <p class="adm-error" id="form-error" role="alert"></p>
         <div class="adm-actions">
