@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyblime Sprint · CyBlime Cycling Club</title>
+  <meta name="description" content="Cyblime Sprint: click or tap as fast as you can to race a virtual lap of Prospect Park. Beat your best, challenge a friend, top the weekly board.">
+  <meta property="og:title" content="Cyblime Sprint">
+  <meta property="og:description" content="Click faster. Ride harder. Finish first. Race a virtual lap of Prospect Park.">
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/sprint/sprint.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="CyBlime Cycling Club home">
+      <img src="/img/logo.webp" alt="" width="56" height="56">
+      <span>CyBlime Cycling Club</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" hidden>
+      <span class="menu-bars" aria-hidden="true"></span>
+      <span class="menu-label">Menu</span>
+    </button>
+    <nav aria-label="Main" id="main-nav">
+      <a href="/#ride">Ride with us</a>
+      <a href="/#pulse">The club</a>
+      <a href="/#stories">Stories</a>
+      <a href="/#photos">Photos</a>
+      <a href="/#how">How we ride</a>
+    </nav>
+    <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+  </header>
+  <script src="/menu.js"></script>
+
+  <main id="main" tabindex="-1" class="sprint-page">
+    <div class="sprint-wrap">
+      <p class="sprint-back"><a href="/">Back to the club</a></p>
+      <h1 class="sprint-h1">Cyblime Sprint <span>Click faster. Ride harder. Finish first.</span></h1>
+      <div data-sprint="full"></div>
+      <section class="sprint-how" aria-labelledby="how-h">
+        <h2 id="how-h">How to play</h2>
+        <p>Click, tap, or press the space bar as fast as you can once the lights go green. Every press is one pedal stroke. Holding a button down doesn't count, and alternating the A and D keys works too. Stop and your rider coasts, then slows down.</p>
+        <p>Assisted mode (under Mode &amp; route) lets you hold to pedal at a steady pace. Assisted times have their own leaderboard.</p>
+        <p>All distances and speeds in Cyblime Sprint are virtual. They aren't real rides, the opponents aren't club members, and nothing is sent to Strava. Want the real thing? <a href="https://www.strava.com/clubs/762372" rel="noopener">Join Cyblime on Strava</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <img src="/img/logo.webp" alt="CyBlime Cycling Club" width="120" height="120" loading="lazy">
+    <div>
+      <p>CyBlime Cycling Club, Brooklyn, New York. Riding since 2020.</p>
+      <p class="links">
+        <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
+        <a href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">Instagram: @brooklyncyblimecycling</a>
+        <a href="/privacy">Privacy</a>
+      </p>
+    </div>
+  </footer>
+  <script type="module" src="/sprint/sprint.js"></script>
+</body>
+</html>
