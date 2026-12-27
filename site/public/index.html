@@ -91,12 +91,15 @@
             </svg>
             <span class="sr">Pedal</span>
           </button>
-          <div class="odo" aria-live="polite">
+          <div class="odo">
             <p class="odo-miles"><span id="miles">0.00</span> mi</p>
-            <p class="odo-note" id="odo-note">Spin the crank to ride a lap</p>
+            <p class="odo-timer"><span>Lap <b id="lap-no">1</b></span> <span id="lap-time">0:00.0</span> <span class="odo-best">Best <b id="best-time">none yet</b></span></p>
+            <p class="odo-note" id="odo-note" aria-live="polite">Spin the crank to race a lap of the park</p>
+            <button class="btn btn-small" id="share-lap" type="button" hidden>Share my lap</button>
           </div>
+          <div class="flag" id="flag" aria-hidden="true"></div>
         </div>
-        <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles.</figcaption>
+        <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles. Each lap is timed, and your best time is saved on this device.</figcaption>
       </figure>
     </section>
 
@@ -169,6 +172,17 @@
           <p>Tag us or send them over on Instagram, and we'll share the best ones.</p>
         </li>
       </ol>
+      <div class="bring">
+        <h3>Good to bring on any ride</h3>
+        <p class="bring-note">General riding tips, not club rules.</p>
+        <ul>
+          <li>Helmet</li>
+          <li>Front and rear lights</li>
+          <li>Water</li>
+          <li>Spare tube and a pump</li>
+          <li>Phone and ID</li>
+        </ul>
+      </div>
     </section>
 
     <!-- HOW WE RIDE -->

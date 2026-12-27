@@ -30,8 +30,56 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let moved = false;
   let raf = null;
 
+  // Lap timing: the clock starts on the first push of each lap.
+  const lapNoEl = $("lap-no");
+  const lapTimeEl = $("lap-time");
+  const bestEl = $("best-time");
+  const shareBtn = $("share-lap");
+  const flag = $("flag");
+  const store = {
+    get() { try { return Number(localStorage.getItem("cy_best_lap")) || 0; } catch { return 0; } },
+    set(v) { try { localStorage.setItem("cy_best_lap", String(v)); } catch { /* private mode */ } },
+  };
+  let best = store.get();
+  let lapStart = 0;       // ms timestamp when the current lap started; 0 = not started
+  let lastLap = 0;        // seconds
+  let tick = null;
+  const fmt = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`;
+  };
+  if (best) bestEl.textContent = fmt(best);
+  function showTime() { if (lapStart) lapTimeEl.textContent = fmt((performance.now() - lapStart) / 1000); }
+  function startClock() {
+    if (lapStart) return;
+    lapStart = performance.now();
+    if (!tick) tick = setInterval(() => {
+      showTime();
+      // Stop the clock if the rider walks away mid-lap for a while.
+      if (!dragging && !spaceHeld && velocity < 0.2 && performance.now() - lastPush > 8000) resetLap();
+    }, 100);
+  }
+  let lastPush = 0;
+  function resetLap() {
+    lapStart = 0;
+    clearInterval(tick); tick = null;
+    lapTimeEl.textContent = "0:00.0";
+  }
+  function finishLap() {
+    lastLap = (performance.now() - lapStart) / 1000;
+    const pb = !best || lastLap < best;
+    if (pb) { best = lastLap; store.set(best); bestEl.textContent = fmt(best); }
+    lapTimeEl.textContent = fmt(lastLap);
+    lapStart = performance.now();          // next lap starts straight away
+    lapNoEl.textContent = String(laps + 1);
+    shareBtn.hidden = false;
+    if (!reduceMotion) { flag.classList.remove("go"); void flag.offsetWidth; flag.classList.add("go"); }
+    return pb;
+  }
+
   const notes = [
-    "Spin the crank to ride a lap",
+    "Spin the crank to race a lap of the park",
     "Rolling. Keep pedaling",
     "Halfway round the park",
     "Almost back to the start",
@@ -48,9 +96,10 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const newLaps = Math.floor(miles / LAP_MI);
     if (newLaps > laps) {
       laps = newLaps;
-      note.textContent = laps === 1
-        ? "Lap done. The real loop is 3.35 miles, come ride it with us"
-        : `${laps} laps. You'd fit right in`;
+      const pb = finishLap();
+      note.textContent = pb
+        ? `New best lap: ${fmt(lastLap)}. The real loop is 3.35 miles, come ride it with us`
+        : `Lap ${laps} in ${fmt(lastLap)}. Your best is ${fmt(best)}`;
     } else if (laps === 0 && miles > 0) {
       note.textContent = notes[Math.min(3, 1 + Math.floor(lapFrac * 3))];
     }
@@ -58,6 +107,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function advance(deg) {
     if (deg <= 0) return;
+    lastPush = performance.now();
+    startClock();
     angle = (angle + deg) % 360;
     miles += (deg / 360) * MI_PER_TURN;
     draw();
@@ -118,6 +169,46 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   crank.addEventListener("blur", () => { spaceHeld = false; });
   // Plain click/tap with no drag still moves you a bit.
   crank.addEventListener("click", (e) => { if (e.detail > 0 && !moved) advance(60); });
+
+  // Share card: a square image of the last lap, shared or downloaded.
+  shareBtn.addEventListener("click", async () => {
+    const c = document.createElement("canvas");
+    c.width = 1080; c.height = 1080;
+    const g = c.getContext("2d");
+    try { await document.fonts.ready; } catch { /* fonts optional */ }
+    g.fillStyle = "#2a2e33"; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = "#f5c518";
+    for (let y = 40; y < 1080; y += 70) g.fillRect(1000, y, 10, 38);   // bike-lane stripe
+    const logo = new Image();
+    logo.src = "/img/logo.png";
+    try { await logo.decode(); g.drawImage(logo, 80, 80, 160, 160); } catch { /* skip logo */ }
+    g.textBaseline = "top";
+    g.fillStyle = "#f7f7f2"; g.font = "64px Bungee, 'Arial Black', sans-serif";
+    g.fillText("I RODE A LAP", 80, 330);
+    g.fillText("OF PROSPECT PARK", 80, 410);
+    g.fillStyle = "#f5c518"; g.font = "180px Bungee, 'Arial Black', sans-serif";
+    g.fillText(fmt(lastLap), 80, 520);
+    g.fillStyle = "#dfe1dc"; g.font = "600 40px Archivo, Arial, sans-serif";
+    g.fillText(`Best: ${fmt(best)}  ·  3.35 mi loop`, 80, 740);
+    g.fillStyle = "#f2642d"; g.font = "48px Bungee, 'Arial Black', sans-serif";
+    g.fillText("RIDE THE REAL ONE", 80, 860);
+    g.fillStyle = "#f7f7f2"; g.font = "600 36px Archivo, Arial, sans-serif";
+    g.fillText("CyBlime Cycling Club · Brooklyn", 80, 930);
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    if (!blob) return;
+    const file = new File([blob], "cyblime-lap.png", { type: "image/png" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My CyBlime lap", text: `I rode a Prospect Park lap in ${fmt(lastLap)}. Ride the real one with CyBlime Cycling Club.` });
+        return;
+      }
+    } catch (err) { if (err && err.name === "AbortError") return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cyblime-lap.png";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
 
   draw();
 })();
