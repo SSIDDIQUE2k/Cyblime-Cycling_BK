@@ -329,3 +329,4 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .tile, .menu-bars, .menu-bars::before, .menu-bars::after { transition: none; }
 }
+#main-nav a[aria-current="page"] { color: var(--lane); }
