@@ -302,3 +302,31 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     location.reload();
   });
 })();
+
+/* ------------------------------------------------------------------
+   Instagram: official post embeds for the links in /instagram.json.
+   No Instagram login, keys or scripts; edit the JSON file to change them.
+------------------------------------------------------------------ */
+(async function gram() {
+  const box = $("gram-posts");
+  if (!box) return;
+  try {
+    const res = await fetch("/instagram.json", { cache: "no-cache" });
+    if (!res.ok) return;
+    const { posts = [] } = await res.json();
+    const ids = posts
+      .map((u) => String(u).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/))
+      .filter(Boolean)
+      .slice(0, 6);
+    if (!ids.length) return;
+    for (const [, kind, code] of ids) {
+      const f = document.createElement("iframe");
+      f.src = `https://www.instagram.com/${kind}/${encodeURIComponent(code)}/embed/`;
+      f.title = "CyBlime Cycling Club post on Instagram";
+      f.loading = "lazy";
+      f.className = kind === "p" ? "gram-post" : "gram-post gram-reel";
+      box.append(f);
+    }
+    box.hidden = false;
+  } catch { /* the follow link still works */ }
+})();
