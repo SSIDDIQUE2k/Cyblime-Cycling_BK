@@ -28,3 +28,5 @@ dist-ssr
 *.sw?
 
 .env
+# posts and photos saved by the admin page when running locally
+site/data/

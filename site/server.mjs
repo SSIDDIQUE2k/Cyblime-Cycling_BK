@@ -10,6 +10,8 @@
 //   STRAVA_CLUB_WIDGET         optional: overrides the built-in club widget code
 //                              (https://www.strava.com/clubs/<id>/latest-rides/<CODE>?show_rides=true)
 //   RIDE_CARD                  set to "on" once Strava allows more than 1 connected athlete
+//   ADMIN_PASSWORD             turns on the posting page at /admin (see posts.mjs)
+//   DATA_DIR                   where posts are kept; defaults to a Railway volume at /data
 //   PUBLIC_URL                 e.g. https://web-production-abb25.up.railway.app (for the OAuth redirect)
 //
 // Strava's API agreement (§2.3) only lets us show a rider's data to that rider,
@@ -21,6 +23,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { handlePosts } from "./posts.mjs";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 8000);
@@ -37,6 +40,8 @@ const TYPES = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".txt": "text/plain; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
@@ -52,10 +57,10 @@ const SECURITY_HEADERS = {
   "Content-Security-Policy": [
     "default-src 'self'",
     // Elfsight's Instagram widget loads its own script, styles, images and data.
-    "img-src 'self' data: blob: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com",
+    "img-src 'self' data: blob: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com https://i.ytimg.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
     "font-src https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
-    "frame-src https://www.strava.com https://www.instagram.com https://*.elfsight.com",
+    "frame-src https://www.strava.com https://www.instagram.com https://*.elfsight.com https://www.youtube-nocookie.com",
     "media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsightcdn.com",
     "script-src 'self' https://elfsightcdn.com https://*.elfsightcdn.com https://static.elfsight.com https://*.elfsight.com",
     "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
@@ -215,7 +220,8 @@ async function serveStatic(req, res, pathname) {
     const body = await readFile(file);
     const ext = extname(file);
     const cache = ext === ".html" ? "no-cache" : "public, max-age=86400";
-    send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache });
+    const extra = p.startsWith("/admin") ? { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } : {};
+    send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, ...extra });
   } catch {
     return notFound(req, res);
   }
@@ -234,6 +240,10 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     if (url.pathname === "/healthz") return send(res, 200, "ok");
+
+    if (await handlePosts(req, res, url, send)) return;
+
+    if (url.pathname === "/admin" ) return send(res, 301, "", { Location: "/admin/" });
 
     if (url.pathname === "/api/instagram") {
       const posts = await getInstagram();
