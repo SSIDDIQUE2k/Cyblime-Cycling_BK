@@ -68,4 +68,12 @@ function video(id, title) {
   if (post.youtube) box.append(video(post.youtube, post.title));
   if (post.photo) box.append(el("img", { className: "post-photo", src: post.photo, alt: post.photoAlt || "" }));
   if (post.body) box.append(el("div", { className: "post-body" }, renderBody(post.body)));
+  if (post.link) {
+    const site = post.linkSite || new URL(post.link).hostname.replace(/^www\./, "");
+    const card = el("a", { className: "post-article", href: post.link, target: "_blank", rel: "noopener noreferrer" },
+      el("span", { className: "post-article-site", textContent: `Article from ${site}` }),
+      ...(post.linkDesc ? [el("span", { className: "post-article-desc", textContent: post.linkDesc })] : []),
+      el("span", { className: "post-article-go", textContent: `Read it on ${site}` }));
+    box.append(card);
+  }
 })();

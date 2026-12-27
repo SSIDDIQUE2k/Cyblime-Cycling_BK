@@ -391,6 +391,11 @@ function shuffleElfsight(box) {
     const a = document.createElement("a");
     a.href = `/story.html?id=${encodeURIComponent(p.id)}`;
     a.className = "story-link";
+    if (p.link) {
+      a.href = p.link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
     const media = p.photo || (p.youtube && `https://i.ytimg.com/vi/${p.youtube}/hqdefault.jpg`);
     if (media) {
       const fig = document.createElement("div");
@@ -398,19 +403,20 @@ function shuffleElfsight(box) {
       const img = document.createElement("img");
       img.src = media; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       fig.append(img);
-      if (p.youtube) {
+      if (p.youtube || p.link) {
         const tag = document.createElement("span");
-        tag.className = "story-tag"; tag.textContent = "Video";
+        tag.className = "story-tag"; tag.textContent = p.link ? "Article" : "Video";
         fig.append(tag);
       }
       a.append(fig);
     }
     const time = document.createElement("time");
     time.dateTime = p.date; time.textContent = fmt(p.date);
+    if (p.link) time.textContent += ` · from ${p.linkSite || new URL(p.link).hostname.replace(/^www\./, "")}`;
     const h = document.createElement("h3");
     h.textContent = p.title;
     a.append(time, h);
-    const text = (p.body || "").replace(/\s+/g, " ").trim();
+    const text = (p.body || p.linkDesc || "").replace(/\s+/g, " ").trim();
     if (text) {
       const ex = document.createElement("p");
       ex.textContent = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text;

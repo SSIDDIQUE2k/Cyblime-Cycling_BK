@@ -40,3 +40,8 @@
   .adm-thumb { width: 56px; height: 42px; }
   .adm-btns { grid-column: 1 / -1; justify-content: flex-start; }
 }
+.adm-linkrow { display: flex; gap: .5rem; align-items: stretch; }
+.adm-linkrow input { flex: 1; min-width: 0; }
+.adm-linkrow .btn { flex: none; }
+.adm-linkcard { display: grid; gap: .4rem; background: #f3f4ef; border: 2px solid var(--asphalt); border-radius: 10px; padding: .25rem 1rem 1rem; margin-top: .5rem; }
+.adm-linkcard[hidden] { display: none; }
