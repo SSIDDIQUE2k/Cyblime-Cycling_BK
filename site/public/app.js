@@ -418,9 +418,9 @@ function shuffleElfsight(box) {
     const t = new Date(`${d}T12:00:00`);
     return isNaN(t) ? "" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   };
-  const card = (p) => {
+  const card = (p, i) => {
     const li = document.createElement("li");
-    li.className = "story";
+    li.className = i === 0 ? "story story-first" : "story";
     const a = document.createElement("a");
     a.href = `/story.html?id=${encodeURIComponent(p.id)}`;
     a.className = "story-link";
@@ -456,7 +456,7 @@ function shuffleElfsight(box) {
   const PAGE = 6;
   let shown = 0;
   const showMore = () => {
-    posts.slice(shown, shown + PAGE).forEach((p) => list.append(card(p)));
+    posts.slice(shown, shown + PAGE).forEach((p, k) => list.append(card(p, shown + k)));
     shown = Math.min(posts.length, shown + PAGE);
     more.hidden = shown >= posts.length;
   };
@@ -464,4 +464,39 @@ function shuffleElfsight(box) {
   showMore();
   sec.hidden = false;
   $("nav-stories").hidden = false;
+
+  // Newest story notice: stays until it's opened or closed.
+  const newest = posts[0];
+  let seen = "";
+  try { seen = localStorage.getItem("cy_story_seen") || ""; } catch {}
+  const markSeen = () => {
+    try { localStorage.setItem("cy_story_seen", newest.id); } catch {}
+    $("news").hidden = true;
+    $("nav-stories").classList.remove("nav-new");
+  };
+  if (seen !== newest.id) {
+    $("news-title").textContent = newest.title;
+    $("news-link").href = `/story.html?id=${encodeURIComponent(newest.id)}`;
+    $("news-link").addEventListener("click", markSeen);
+    $("news-close").addEventListener("click", markSeen);
+    $("news").hidden = false;
+    $("nav-stories").classList.add("nav-new");
+    $("nav-stories").setAttribute("aria-label", "Stories, new story");
+  }
+})();
+
+// ---------------------------------------------------------------- the road
+// The road under the header fills, and the bike rides along it, as you scroll.
+(function road() {
+  const root = document.documentElement;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = root.scrollHeight - innerHeight;
+    root.style.setProperty("--p", max > 0 ? Math.min(1, Math.max(0, scrollY / max)).toFixed(4) : "0");
+  };
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+  update();
 })();

@@ -39,9 +39,27 @@
       <a href="#how">How we ride</a>
     </nav>
     <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+    <div class="road" aria-hidden="true">
+      <div class="road-done"></div>
+      <svg class="road-bike" viewBox="0 0 44 26">
+        <g class="wheel"><circle cx="9" cy="17" r="7"/><path d="M9 10v14M2 17h14M4 12l10 10M14 12L4 22"/></g>
+        <g class="wheel"><circle cx="35" cy="17" r="7"/><path d="M35 10v14M28 17h14M30 12l10 10M40 12l-10 10"/></g>
+        <path class="frame" d="M9 17l8-9h12l6 9M17 8l5 9h-13M22 17l7-9M27 4h5M15 5h5"/>
+      </svg>
+    </div>
   </header>
 
   <main id="main">
+    <!-- NEWEST STORY: shown until read or closed -->
+    <aside class="news" id="news" aria-label="Newest club story" hidden>
+      <a class="news-link" id="news-link" href="/#stories">
+        <span class="news-tag">New story</span>
+        <span class="news-title" id="news-title"></span>
+        <span class="news-read">Read it</span>
+      </a>
+      <button class="news-close" id="news-close" type="button" aria-label="Hide this notice">×</button>
+    </aside>
+
     <!-- HERO: the pedal toy -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
@@ -103,6 +121,14 @@
         </div>
         <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles. Each lap is timed, and your best time is saved on this device.</figcaption>
       </figure>
+    </section>
+
+    <!-- STORIES: posts and videos the club adds at /admin -->
+    <section class="stories" id="stories" aria-labelledby="stories-title" hidden>
+      <h2 id="stories-title">Club stories</h2>
+      <p class="stories-lead">Ride recaps, videos and news from the club.</p>
+      <ul class="story-list" id="story-list"></ul>
+      <button class="btn btn-line-dark" id="stories-more" type="button" hidden>Show older stories</button>
     </section>
 
     <!-- RIDE WITH US -->
@@ -183,13 +209,6 @@
       </article>
     </section>
 
-    <!-- STORIES: posts and videos the club adds at /admin -->
-    <section class="stories" id="stories" aria-labelledby="stories-title" hidden>
-      <h2 id="stories-title">Club stories</h2>
-      <p class="stories-lead">Ride recaps, videos and news from the club.</p>
-      <ul class="story-list" id="story-list"></ul>
-      <button class="btn btn-line-dark" id="stories-more" type="button" hidden>Show older stories</button>
-    </section>
 
     <!-- INSTAGRAM: hand-picked club posts, listed in /instagram.json -->
     <section class="gram" id="photos" aria-labelledby="gram-title" hidden>
