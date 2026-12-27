@@ -135,8 +135,33 @@ async function readJson(req) {
     if (size > MAX_BODY) throw new UserError("That's too big to upload. Try a smaller photo.");
     chunks.push(c);
   }
-  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
+  let data;
+  try { data = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
   catch { throw new UserError("Couldn't read that request."); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new UserError("Couldn't read that request.");
+  return data;
+}
+
+const FIELDS = {
+  login: { password: "string" },
+  post: {
+    id: "string", title: "string", date: "string", body: "string", youtube: "string",
+    photo: "string?", keepPhoto: "boolean", photoAlt: "string", draft: "boolean",
+  },
+};
+
+export function pick(data, kind) {
+  const allowed = FIELDS[kind];
+  const out = Object.create(null);
+  for (const key of Object.keys(data)) {
+    if (!Object.hasOwn(allowed, key)) throw new UserError(`"${key.slice(0, 40)}" isn't something you can set.`);
+    const want = allowed[key];
+    const v = data[key];
+    if (v === null || v === undefined) { if (want.endsWith("?")) out[key] = null; continue; }
+    if (typeof v !== want.replace("?", "")) throw new UserError(`"${key}" has the wrong kind of value.`);
+    out[key] = v;
+  }
+  return out;
 }
 
 const MEDIA_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -171,7 +196,7 @@ export async function handlePosts(req, res, url, send) {
     if (path === "/admin/api/login" && req.method === "POST") {
       const ip = clientIp(req);
       if (blocked(ip)) { json(429, { error: "Too many wrong passwords. Wait 15 minutes and try again." }); return true; }
-      const { password } = await readJson(req);
+      const { password } = pick(await readJson(req), "login");
       if (!samePassword(password)) { failed(ip); json(401, { error: "That password isn't right." }); return true; }
       attempts.delete(ip);
       const secure = (req.headers["x-forwarded-proto"] || "") === "https";
@@ -199,7 +224,7 @@ export async function handlePosts(req, res, url, send) {
     }
 
     if (path === "/admin/api/posts" && req.method === "POST") {
-      const input = await readJson(req);
+      const input = pick(await readJson(req), "post");
       const title = String(input.title || "").trim().slice(0, 140);
       const body = String(input.body || "").replace(/\r\n/g, "\n").trim().slice(0, 20000);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date : new Date().toISOString().slice(0, 10);
@@ -209,6 +234,7 @@ export async function handlePosts(req, res, url, send) {
       if (yt === undefined) throw new UserError("That YouTube link doesn't look right. Copy it from the video's Share button.");
 
       const list = [...(await load())];
+      if (input.id && !/^[\w-]{1,40}$/.test(input.id)) throw new UserError("That post doesn't exist.");
       const i = input.id ? list.findIndex((p) => p.id === input.id) : -1;
       const old = i >= 0 ? list[i] : null;
       if (input.id && !old) throw new UserError("That post was deleted.");
