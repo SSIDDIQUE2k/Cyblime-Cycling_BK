@@ -31,10 +31,10 @@
       <span>CyBlime Cycling Club</span>
     </a>
     <nav aria-label="Main">
-      <a href="#pulse">The club</a>
       <a href="#card" id="nav-card" hidden>Your ride card</a>
       <a href="#ride">Ride with us</a>
-      <a href="#photos">Photos</a>
+      <a href="#pulse">The club</a>
+      <a href="#photos" id="nav-photos" hidden>Photos</a>
       <a href="#how">How we ride</a>
     </nav>
     <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
@@ -104,6 +104,39 @@
       </figure>
     </section>
 
+    <!-- RIDE WITH US -->
+    <section class="ride" id="ride" aria-labelledby="ride-title">
+      <h2 id="ride-title">Ride with us</h2>
+      <p class="ride-lead">Ride times and meeting spots change from week to week, so we post them in the club on Strava.</p>
+      <ol class="ride-steps">
+        <li>
+          <h3>Join the club on Strava</h3>
+          <p>It's free. Your rides show up in the club, and it's where we post upcoming rides.</p>
+          <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+        </li>
+        <li>
+          <h3>Follow us on Instagram</h3>
+          <p>Questions before your first ride? Send us a message on Instagram.</p>
+          <a class="btn btn-line-dark" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>
+        </li>
+        <li>
+          <h3>Send us your photos</h3>
+          <p>Tag us or send them over on Instagram, and we'll share the best ones.</p>
+        </li>
+      </ol>
+      <div class="bring">
+        <h3>Good to bring on any ride</h3>
+        <p class="bring-note">General riding tips, not club rules.</p>
+        <ul>
+          <li>Helmet</li>
+          <li>Front and rear lights</li>
+          <li>Water</li>
+          <li>Spare tube and a pump</li>
+          <li>Phone and ID</li>
+        </ul>
+      </div>
+    </section>
+
     <!-- CLUB PULSE: live club data from Strava -->
     <section class="pulse" id="pulse" aria-labelledby="pulse-title">
       <div class="pulse-head">
@@ -154,46 +187,13 @@
     </section>
 
     <!-- INSTAGRAM: hand-picked club posts, listed in /instagram.json -->
-    <section class="gram" id="photos" aria-labelledby="gram-title">
+    <section class="gram" id="photos" aria-labelledby="gram-title" hidden>
       <div class="gram-head">
         <h2 id="gram-title">On the gram</h2>
         <p>Photos and clips from club rides. Send yours to <a href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>.</p>
       </div>
       <div class="gram-posts" id="gram-posts" hidden></div>
       <a class="btn btn-dark" id="gram-follow" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">Follow @brooklyncyblimecycling</a>
-    </section>
-
-    <!-- RIDE WITH US -->
-    <section class="ride" id="ride" aria-labelledby="ride-title">
-      <h2 id="ride-title">Ride with us</h2>
-      <p class="ride-lead">Ride times and meeting spots change from week to week, so we post them in the club on Strava.</p>
-      <ol class="ride-steps">
-        <li>
-          <h3>Join the club on Strava</h3>
-          <p>It's free. Your rides show up in the club, and it's where we post upcoming rides.</p>
-          <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
-        </li>
-        <li>
-          <h3>Follow us on Instagram</h3>
-          <p>Questions before your first ride? Send us a message on Instagram.</p>
-          <a class="btn btn-line-dark" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>
-        </li>
-        <li>
-          <h3>Send us your photos</h3>
-          <p>Tag us or send them over on Instagram, and we'll share the best ones.</p>
-        </li>
-      </ol>
-      <div class="bring">
-        <h3>Good to bring on any ride</h3>
-        <p class="bring-note">General riding tips, not club rules.</p>
-        <ul>
-          <li>Helmet</li>
-          <li>Front and rear lights</li>
-          <li>Water</li>
-          <li>Spare tube and a pump</li>
-          <li>Phone and ID</li>
-        </ul>
-      </div>
     </section>
 
     <!-- HOW WE RIDE -->

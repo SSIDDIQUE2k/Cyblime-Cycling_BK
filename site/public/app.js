@@ -328,5 +328,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       box.append(f);
     }
     box.hidden = false;
-  } catch { /* the follow link still works */ }
+    $("photos").hidden = false;
+    $("nav-photos").hidden = false;
+  } catch { /* section stays hidden */ }
 })();
