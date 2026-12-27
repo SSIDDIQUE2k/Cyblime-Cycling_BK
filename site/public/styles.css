@@ -32,7 +32,8 @@
 
 html { scroll-behavior: smooth; }
 main section[id] { scroll-margin-top: 88px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-hint { animation: none; } html { scroll-behavior: auto; } }
 
 body {
   margin: 0;
@@ -144,7 +145,7 @@ a { color: inherit; }
   background: repeating-linear-gradient(to bottom, var(--lane) 0 34px, transparent 34px 64px);
   opacity: .35;
 }
-.hero-copy, .loop { position: relative; }
+.hero-copy, .ride-game { position: relative; }
 .hero h1 {
   font-size: var(--step-4);
   letter-spacing: .01em;
@@ -155,36 +156,50 @@ a { color: inherit; }
 .hero-copy p { font-size: var(--step-1); line-height: 1.45; color: #dfe1dc; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 2rem; }
 
-.loop { margin: 0; display: grid; gap: 1.25rem; justify-items: center; }
-.loop-map { width: min(100%, 400px); height: auto; overflow: visible; }
-.park-base { fill: #24543a; }
-.park { stroke: #3e8b5a; stroke-width: 2; }
-.route { fill: none; stroke: var(--asphalt-2); stroke-width: 16; stroke-linecap: round; }
-.route-done { fill: none; stroke: var(--lane); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 99999; }
-.rider { filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
-.map-label { font: 600 14px var(--body); fill: #cfe6d6; text-anchor: middle; letter-spacing: .02em; }
-.map-label.small { font-size: 13px; fill: #e6f6f9; }
-
-.pedal { display: flex; align-items: center; gap: 1.5rem; }
-.crank {
-  width: 132px; height: 132px; padding: 0; border: 0; border-radius: 50%;
-  background: transparent; cursor: grab; touch-action: none; flex: none;
+.ride-game { margin: 0; display: grid; gap: 1rem; align-content: start; }
+.scene-btn {
+  position: relative; display: block; width: 100%; padding: 0; border: 3px solid var(--paint); border-radius: 16px;
+  overflow: hidden; background: #137786; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  box-shadow: 8px 8px 0 var(--orange); user-select: none; -webkit-user-select: none;
 }
-.crank:active { cursor: grabbing; }
-.crank svg { width: 100%; height: 100%; overflow: visible; }
-.ring-teeth { fill: none; stroke: var(--paint); stroke-width: 6; stroke-dasharray: 4 4; }
-.ring-body { fill: var(--teal); }
-.spokes rect { fill: var(--teal-deep); }
-.arm { fill: var(--paint); }
-.pedal-block { fill: var(--orange); }
-.hub { fill: var(--asphalt); stroke: var(--paint); stroke-width: 3; }
+.scene-btn:active { transform: translate(2px, 2px); box-shadow: 6px 6px 0 var(--orange); }
+.park-scene { display: block; width: 100%; height: auto; aspect-ratio: 600 / 340; }
+.scene-hint {
+  position: absolute; left: 50%; top: 12%; transform: translateX(-50%);
+  font-family: var(--display); font-size: clamp(1rem, 3vw, 1.35rem); color: var(--asphalt);
+  background: var(--lane); padding: .35rem .9rem; border-radius: 999px; box-shadow: 3px 3px 0 var(--asphalt);
+  pointer-events: none; animation: hint-bob 1.6s ease-in-out infinite;
+}
+@keyframes hint-bob { 50% { transform: translateX(-50%) translateY(-4px); } }
+.park-scene .sign-text { font: 700 15px var(--body); fill: var(--asphalt); }
+.park-scene .tire { fill: none; stroke: #15181b; stroke-width: 7; }
+.park-scene .spokes path { stroke: #c8cbc4; stroke-width: 1.5; fill: none; }
+.park-scene .hubcap { fill: #c8cbc4; }
+.park-scene .frame { fill: none; stroke: var(--paint); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.park-scene .frame-dark { fill: none; stroke: #15181b; stroke-width: 5; stroke-linecap: round; }
+.park-scene .ring { fill: #15181b; }
+.park-scene .crank-arm { stroke: #c8cbc4; stroke-width: 5; stroke-linecap: round; }
+.park-scene .torso { stroke: var(--orange); stroke-width: 22; stroke-linecap: round; }
+.park-scene .arm { fill: none; stroke: var(--orange); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.park-scene .face { fill: #c68a5e; }
+.park-scene .helmet { fill: var(--teal); }
+.park-scene .shades { stroke: #15181b; stroke-width: 4; stroke-linecap: round; }
+.park-scene .leg-near path, .park-scene .leg-far path { fill: none; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.park-scene .leg-near path { stroke: #15181b; }
+.park-scene .leg-far path { stroke: #3a3f45; }
+.game-hud { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: .35rem 1.25rem; }
+.hud-speed { margin: 0; font-family: var(--display); font-size: var(--step-2); line-height: 1; color: var(--paint); font-variant-numeric: tabular-nums; }
+.game-hud .odo-miles { margin: 0; }
+.game-hud .odo-timer, .game-hud .loop-bar, .game-hud .odo-note, .game-actions { grid-column: 1 / -1; }
+.loop-bar { height: 10px; border-radius: 999px; background: var(--asphalt-2); overflow: hidden; border: 2px solid #4a5058; }
+.loop-fill { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--lane) 0 14px, #e0b30f 14px 20px); }
+.game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 
-.odo { min-width: 11rem; }
 .odo-miles {
   font-family: var(--display); font-size: var(--step-3); line-height: 1; margin: 0 0 .35rem;
   font-variant-numeric: tabular-nums; color: var(--lane);
 }
-.odo-ride { display: inline-block; margin-top: .25rem; font-weight: 700; color: var(--lane); text-underline-offset: 3px; }
+.odo-ride { display: inline-block; margin-top: .5rem; font-weight: 700; color: var(--lane); text-underline-offset: 3px; }
 .odo-ride[hidden] { display: none; }
 .odo-note { font-size: var(--step--1); color: #c8cbc4; margin: 0; min-height: 2.6em; }
 
@@ -357,7 +372,6 @@ main:focus { outline: none; }
   .menu-open .menu-bars::before { transform: translateY(6px) rotate(45deg); }
   .menu-open .menu-bars::after { transform: translateY(-6px) rotate(-45deg); }
   main section[id] { scroll-margin-top: 112px; }
-  .loop-map { width: min(100%, 280px); }
   .hero { gap: 1.5rem; }
 }
 @media (max-width: 480px) {
@@ -366,9 +380,6 @@ main:focus { outline: none; }
   .top .nav-join { padding: .55rem .85rem; }
   .menu-btn { padding: .45rem .7rem; }
   .hero h1 { font-size: clamp(2.4rem, 12.5vw, 3.25rem); text-shadow: 4px 4px 0 var(--teal), 8px 8px 0 var(--orange); }
-  .pedal { gap: 1rem; }
-  .crank { width: 104px; height: 104px; }
-  .odo { min-width: 0; }
 }
 @media (max-width: 370px) {
   .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
