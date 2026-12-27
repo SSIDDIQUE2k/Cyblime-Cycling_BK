@@ -1,6 +1,6 @@
 {
   "_help": "Instagram photos. Easiest: paste the Elfsight Instagram Feed widget ID (the part after elfsight-app- in Elfsight's install code) into elfsightWidget. Or a Behold.so JSON feed URL into beholdFeed. Or post links into posts. The first one filled in is used.",
-  "elfsightWidget": "",
+  "elfsightWidget": "2d8d00ba-72e1-4194-ac43-a42805e820de",
   "beholdFeed": "",
   "posts": []
 }
