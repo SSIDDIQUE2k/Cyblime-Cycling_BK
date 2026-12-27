@@ -102,6 +102,9 @@ a { color: inherit; }
 .next-ride-where { color: #3a3f45; }
 .next-ride-go { justify-self: start; margin-top: .5rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--orange); }
 .next-ride:hover .next-ride-go, .next-ride:focus-visible .next-ride-go { color: #a83c12; }
+.more-rides { list-style: none; margin: -.5rem 0 1.5rem; padding: 0; display: grid; gap: .35rem; max-width: 30rem; }
+.more-rides[hidden] { display: none; }
+.more-rides a { color: var(--paint); font-weight: 600; text-decoration-color: var(--lane); text-underline-offset: 3px; }
 .news { display: flex; align-items: stretch; background: var(--lane); color: var(--asphalt); border-bottom: 2px solid var(--asphalt); }
 .news[hidden] { display: none; }
 .news-link { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .85rem var(--gutter); text-decoration: none; color: inherit; min-width: 0; }
