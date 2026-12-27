@@ -19,6 +19,14 @@ export const THEMES = {
     road: "#24282e", roadTop: "#3a4048", line: "#e7e3c8", kerb: "#4a5058",
   },
 };
+THEMES.waterfront = {
+  sky: ["#5d9fc9", "#d6e9f2"], haze: "#9db8c8", far: "#7e93a3", tree: ["#3a7d4f", "#2f6e45"], meadow: "#4d7f97", meadow2: "#5b8fa8",
+  road: "#5b5550", roadTop: "#7a726b", line: "#f2efe6", kerb: "#8d8478", cobble: true,
+};
+THEMES.coney = {
+  sky: ["#f07a4f", "#ffd59a"], haze: "#e9a27c", far: "#c98c6e", tree: ["#3a7d4f"], meadow: "#e8cf9a", meadow2: "#f0dcae",
+  road: "#9a7148", roadTop: "#b7895a", line: "#fff1d6", kerb: "#6e4f33", planks: true,
+};
 THEMES.endurance = THEMES.prospect;
 
 export function layout(W, H) {
@@ -140,6 +148,14 @@ function road(ctx, L, th, cam, route, sprint, night) {
     each(L, cam, 1, 8, (i, x) => ctx.fillRect(x, y, 4 * L.ppu, 3 * L.unit));
   }
   ctx.globalAlpha = 1;
+  if (th.planks) {
+    ctx.fillStyle = "rgba(60,35,15,.35)";
+    each(L, cam, 1, 2.2, (i, x) => ctx.fillRect(x, L.roadTop, 1.4 * L.unit, L.H - L.roadTop));
+  }
+  if (th.cobble) {
+    ctx.fillStyle = "rgba(255,255,255,.07)";
+    each(L, cam, 1, 1.6, (i, x) => { for (let r = 0; r < 9; r++) { const y = L.roadTop + 6 * L.unit + r * (L.H - L.roadTop) / 9; ctx.beginPath(); ctx.ellipse(x + (r % 2) * 0.8 * L.ppu, y, 0.6 * L.ppu, 2.2 * L.unit, 0, 0, Math.PI * 2); ctx.fill(); } });
+  }
   if (night) {
     ctx.fillStyle = "rgba(255,225,150,.06)";
     each(L, cam, 1, 30, (i, x) => ctx.fillRect(x, L.roadTop, 10 * L.ppu, L.H - L.roadTop));
@@ -351,7 +367,115 @@ function night(ctx, L, th, cam, route, t, sprint) {
   });
 }
 
-const BACK = { prospect, endurance: prospect, bridge, night };
+
+function railing(ctx, L, cam, y, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2 * L.unit;
+  ctx.beginPath(); ctx.moveTo(0, y - 16 * L.unit); ctx.lineTo(L.W, y - 16 * L.unit); ctx.moveTo(0, y - 8 * L.unit); ctx.lineTo(L.W, y - 8 * L.unit); ctx.stroke();
+  ctx.lineWidth = 2.4 * L.unit;
+  each(L, cam, 0.9, 3, (i, x) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 18 * L.unit); ctx.stroke(); });
+}
+function crowd(ctx, L, cam, route, t, sprint, y) {
+  each(L, cam, 1, 3.2, (i, x) => {
+    const lx = i * 3.2;
+    if (lx < route.length * 0.84 || lx > route.length + 36) return;
+    person(ctx, x, y, L.unit * 0.95, i, t, sprint);
+  });
+}
+
+function waterfront(ctx, L, th, cam, route, t, sprint) {
+  sky(ctx, L, th, t);
+  clouds(ctx, L, cam, t, "#ffffff", 0.7);
+  const s = L.unit;
+  // Manhattan skyline across the river
+  ctx.fillStyle = "#8fa6b6";
+  each(L, cam, 0.04, 9, (i, x) => { const w = (7 + hash(i) * 12) * s, h = (30 + hash(i + 1) * 90) * s; ctx.fillRect(x, L.horizon - h, w, h); if (hash(i + 4) > 0.85) ctx.fillRect(x + w * 0.4, L.horizon - h - 18 * s, w * 0.2, 18 * s); });
+  // a blue steel suspension bridge in the distance
+  each(L, cam, 0.09, 260, (i, x) => {
+    const deck = L.horizon - 14 * s;
+    ctx.strokeStyle = "#5f86a8"; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(x - 130 * s, deck - 64 * s); ctx.quadraticCurveTo(x, deck + 30 * s, x + 130 * s, deck - 64 * s); ctx.stroke();
+    ctx.fillStyle = "#4f7698";
+    for (const k of [-130, 130]) { ctx.fillRect(x + k * s - 5 * s, deck - 70 * s, 10 * s, 70 * s + 14 * s); ctx.fillRect(x + k * s - 8 * s, deck - 46 * s, 16 * s, 3 * s); }
+    ctx.fillRect(x - 220 * s, deck, 440 * s, 4 * s);
+  });
+  // East River
+  const water = ctx.createLinearGradient(0, L.horizon, 0, L.roadTop);
+  water.addColorStop(0, "#7fa3b8"); water.addColorStop(1, "#3f6f8a");
+  ctx.fillStyle = water; ctx.fillRect(0, L.horizon, L.W, L.roadTop - L.horizon);
+  ctx.fillStyle = "rgba(255,255,255,.35)";
+  each(L, cam, 0.25, 6, (i, x) => ctx.fillRect(x + Math.sin(t + i) * 3, L.horizon + (6 + hash(i) * 40) * s, (6 + hash(i + 2) * 14) * s, 1.4 * s));
+  // DUMBO brick warehouses with arched windows
+  const base = L.roadTop - 22 * s;
+  each(L, cam, 0.45, 40, (i, x) => {
+    if (hash(i + 31) < 0.3) return;
+    const w = (60 + hash(i) * 50) * s, h = (70 + hash(i + 2) * 60) * s;
+    ctx.fillStyle = ["#8a4b36", "#9b5a3f", "#7a4031"][Math.floor(hash(i + 5) * 3)];
+    ctx.fillRect(x, base - h, w, h);
+    ctx.fillStyle = "#5e2f22"; ctx.fillRect(x - 2 * s, base - h - 4 * s, w + 4 * s, 5 * s);
+    ctx.fillStyle = "#2b3640";
+    for (let r = base - h + 12 * s; r < base - 14 * s; r += 18 * s) for (let c = x + 7 * s; c < x + w - 10 * s; c += 14 * s) {
+      ctx.beginPath(); ctx.moveTo(c, r + 11 * s); ctx.lineTo(c, r + 4 * s); ctx.arc(c + 4 * s, r + 4 * s, 4 * s, Math.PI, 0); ctx.lineTo(c + 8 * s, r + 11 * s); ctx.fill();
+    }
+    if (hash(i + 8) > 0.7) { ctx.fillStyle = "#f7f7f2"; ctx.font = `700 ${8 * s}px Archivo, Arial, sans-serif`; ctx.textAlign = "left"; ctx.fillText(hash(i) > 0.5 ? "WAREHOUSE" : "FERRY", x + 6 * s, base - h + 8 * s); }
+  });
+  ctx.fillStyle = "#6a8f5a"; ctx.fillRect(0, base, L.W, L.roadTop - base);
+  each(L, cam, 0.7, 16, (i, x) => { if (hash(i + 3) < 0.5) tree(ctx, x, L.roadTop - 6 * s, s * 0.7, th.tree, i, Math.sin(t + i)); else lamp(ctx, x, L.roadTop - 6 * s, s * 0.85, false); });
+  railing(ctx, L, cam, L.roadTop - 4 * s, "#2a2e33");
+  crowd(ctx, L, cam, route, t, sprint, L.roadTop - 14 * s);
+}
+
+function coney(ctx, L, th, cam, route, t, sprint) {
+  sky(ctx, L, th, t);
+  const s = L.unit;
+  const sun = ctx.createRadialGradient(L.W * 0.7, L.horizon * 0.85, 4, L.W * 0.7, L.horizon * 0.85, 110 * s);
+  sun.addColorStop(0, "rgba(255,240,190,1)"); sun.addColorStop(0.25, "rgba(255,200,120,.7)"); sun.addColorStop(1, "rgba(255,170,100,0)");
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, L.W, L.horizon);
+  clouds(ctx, L, cam, t, "#ffe3c4", 0.5);
+  // ocean on the horizon
+  const sea = ctx.createLinearGradient(0, L.horizon, 0, L.horizon + 40 * s);
+  sea.addColorStop(0, "#4f7fa0"); sea.addColorStop(1, "#6fa3c0");
+  ctx.fillStyle = sea; ctx.fillRect(0, L.horizon, L.W, 40 * s);
+  ctx.fillStyle = "rgba(255,230,190,.55)";
+  each(L, cam, 0.12, 8, (i, x) => ctx.fillRect(x + Math.sin(t * 1.5 + i) * 4, L.horizon + (4 + hash(i) * 32) * s, (10 + hash(i + 2) * 18) * s, 1.5 * s));
+  // amusement park: a Ferris wheel and a wooden roller coaster
+  each(L, cam, 0.2, 300, (i, x) => {
+    const cx = x, cy = L.horizon - 40 * s, r = 62 * s, a0 = still0(t) * 0.15;
+    ctx.strokeStyle = "#7a3d52"; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.moveTo(cx - 34 * s, L.horizon + 10 * s); ctx.lineTo(cx, cy); ctx.lineTo(cx + 34 * s, L.horizon + 10 * s); ctx.stroke();
+    ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1 * s;
+    for (let k = 0; k < 16; k++) { const a = a0 + (k * Math.PI) / 8; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); ctx.fillStyle = ["#f2642d", "#1e9db0", "#f5c518", "#e2453c"][k % 4]; ctx.fillRect(cx + Math.cos(a) * r - 4 * s, cy + Math.sin(a) * r, 8 * s, 7 * s); }
+    // coaster lattice
+    const bx = x + 150 * s;
+    ctx.strokeStyle = "#f3e6d0"; ctx.lineWidth = 2 * s;
+    ctx.beginPath();
+    for (let k = 0; k <= 40; k++) { const px = bx + k * 4 * s, py = L.horizon + 8 * s - (Math.sin(k / 6) * 0.5 + 0.6) * 60 * s * (k < 20 ? k / 20 : 1); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+    ctx.lineWidth = 0.8 * s;
+    for (let k = 0; k <= 40; k += 2) { const px = bx + k * 4 * s, py = L.horizon + 8 * s - (Math.sin(k / 6) * 0.5 + 0.6) * 60 * s * (k < 20 ? k / 20 : 1); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, L.horizon + 12 * s); ctx.stroke(); }
+  });
+  // beach with umbrellas
+  ctx.fillStyle = th.meadow; ctx.fillRect(0, L.horizon + 38 * s, L.W, L.roadTop - L.horizon);
+  each(L, cam, 0.5, 13, (i, x) => {
+    if (hash(i + 17) < 0.35) return;
+    const y = L.horizon + (52 + hash(i) * 26) * s;
+    ctx.strokeStyle = "#5a4a3a"; ctx.lineWidth = 1.6 * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3 * s, y - 26 * s); ctx.stroke();
+    ctx.fillStyle = ["#f2642d", "#1e9db0", "#f5c518", "#f7f7f2", "#e2453c"][Math.floor(hash(i + 2) * 5)];
+    ctx.beginPath(); ctx.moveTo(x - 17 * s, y - 22 * s); ctx.quadraticCurveTo(x + 3 * s, y - 40 * s, x + 23 * s, y - 28 * s); ctx.closePath(); ctx.fill();
+    if (hash(i + 9) > 0.6) person(ctx, x + 14 * s, y + 4 * s, s * 0.6, i, t, false);
+  });
+  // seagulls
+  ctx.strokeStyle = "#3a3f45"; ctx.lineWidth = 1.5 * s;
+  for (let k = 0; k < 4; k++) {
+    const gx = ((hash(k) * L.W + t * 30 * (1 + k * 0.2)) % (L.W + 80)) - 40, gy = L.horizon * (0.25 + hash(k + 3) * 0.4), f = Math.sin(t * 6 + k) * 3 * s;
+    ctx.beginPath(); ctx.moveTo(gx - 8 * s, gy - f); ctx.quadraticCurveTo(gx - 4 * s, gy - 4 * s, gx, gy); ctx.quadraticCurveTo(gx + 4 * s, gy - 4 * s, gx + 8 * s, gy - f); ctx.stroke();
+  }
+  railing(ctx, L, cam, L.roadTop - 4 * s, "#6e4f33");
+  crowd(ctx, L, cam, route, t, sprint, L.roadTop - 14 * s);
+}
+const still0 = (t) => t;
+
+const BACK = { prospect, endurance: prospect, bridge, night, waterfront, coney };
 
 export function drawBackdrop(ctx, L, routeId, route, cam, t, sprint) {
   const th = THEMES[routeId] || THEMES.prospect;
@@ -365,7 +489,7 @@ export function drawForeground(ctx, L, routeId, route, cam, t, sprint) {
   const th = THEMES[routeId] || THEMES.prospect;
   barriers(ctx, L, cam, route, L.H + 2, true);
   finishArch(ctx, L, cam, route, t, true);
-  if (routeId === "bridge") return;
+  if (routeId === "bridge" || routeId === "coney") return;
   // passing foliage close to the camera
   each(L, cam, 1.6, 40, (i, x) => {
     if (hash(i + 21) > 0.45) return;

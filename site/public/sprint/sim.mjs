@@ -26,6 +26,14 @@ export const ROUTES = {
     id: "bridge", name: "Brooklyn Bridge", place: "Brooklyn, NY", length: 1000, miles: 1.3, level: "Intermediate",
     grade: [[0, 0], [0.08, 0.03], [0.45, 0.03], [0.5, 0], [0.55, -0.03], [0.92, -0.03], [1, 0]],
   },
+  waterfront: {
+    id: "waterfront", name: "Brooklyn Waterfront", place: "DUMBO, Brooklyn", length: 1000, miles: 2.1, level: "Intermediate",
+    grade: [[0, 0], [0.2, 0.015], [0.3, 0.015], [0.36, 0], [0.6, 0], [0.66, 0.025], [0.74, 0.025], [0.8, 0], [1, 0]],
+  },
+  coney: {
+    id: "coney", name: "Coney Island", place: "Brooklyn, NY", length: 1000, miles: 2.7, level: "Intermediate",
+    grade: [[0, 0], [0.5, 0.01], [0.55, 0], [1, 0]],
+  },
   night: {
     id: "night", name: "Brooklyn Night Ride", place: "Brooklyn, NY", length: 1000, miles: 2.5, level: "Advanced",
     grade: [[0, 0], [0.3, 0.02], [0.4, 0], [0.75, 0.025], [0.85, 0], [1, 0]],

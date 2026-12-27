@@ -1,6 +1,7 @@
 // Cyblime Sprint result cards: PNG images in four social sizes.
 import { drawRider } from "./rider.js";
 import { layout, drawBackdrop, drawForeground } from "./scene.js";
+import qrcode from "./vendor/qrcode.js";
 
 export const CARD_SIZES = [
   { label: "Square 1080×1080", w: 1080, h: 1080 },
@@ -76,5 +77,19 @@ export async function makeCard(size, r) {
   y += 64 * unit;
   g.fillStyle = "#c6cac3"; g.font = `600 ${28 * unit}px Archivo, Arial, sans-serif`;
   g.fillText(`${r.name ? `${r.name} · ` : ""}Cyblime Cycling Club · ${r.url}`, x, y);
+  // QR code that opens the challenge (or the game)
+  if (r.link) {
+    try {
+      const q = qrcode(0, "M"); q.addData(r.link); q.make();
+      const n = q.getModuleCount(), cell = Math.max(3, Math.floor(Math.min(190 * unit, pw * 0.26) / (n + 8))), qs = cell * (n + 8);
+      const qx = px + pw - pad - qs - 18, qy = wide ? py + ph - pad - qs - 30 * unit : py + pad;
+      g.fillStyle = "#ffffff"; g.fillRect(qx, qy, qs, qs);
+      g.fillStyle = "#16181b";
+      for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) if (q.isDark(rr, cc)) g.fillRect(Math.round(qx) + (cc + 4) * cell, Math.round(qy) + (rr + 4) * cell, cell, cell);
+      g.fillStyle = "#c6cac3"; g.font = `700 ${Math.max(14, 22 * unit)}px Archivo, Arial, sans-serif`; g.textAlign = "center";
+      fill("SCAN TO RACE", qx + qs / 2, qy + qs + 10 * unit);
+      g.textAlign = "left";
+    } catch {}
+  }
   return new Promise((res) => c.toBlob(res, "image/png"));
 }
