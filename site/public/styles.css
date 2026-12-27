@@ -65,8 +65,8 @@ a { color: inherit; }
   cursor: pointer; transition: transform .15s ease, background-color .15s ease;
 }
 .btn:active { transform: scale(.97); }
-.btn-orange { background: var(--orange); color: var(--paint); }
-.btn-orange:hover { background: #ff7a45; }
+.btn-orange { background: #c94a17; color: #fff; }
+.btn-orange:hover { background: #a83c12; }
 .btn-line { border-color: var(--paint); color: var(--paint); background: transparent; }
 .btn-line:hover { background: var(--paint); color: var(--asphalt); }
 .btn-dark { background: var(--asphalt); color: var(--paint); }
@@ -86,8 +86,8 @@ a { color: inherit; }
 .top nav { display: flex; align-items: center; gap: 1.5rem; }
 .top nav a { text-decoration: none; font-weight: 600; font-size: var(--step--1); }
 .top nav a:hover { color: var(--lane); }
-.top nav .nav-join { background: var(--orange); padding: .55rem 1rem; border-radius: 999px; }
-.top nav .nav-join:hover { color: var(--paint); background: #ff7a45; }
+.top nav .nav-join { color: #fff; background: #c94a17; padding: .55rem 1rem; border-radius: 999px; }
+.top nav .nav-join:hover { color: #fff; background: #a83c12; }
 
 /* ---------- hero ---------- */
 .hero {
@@ -156,12 +156,12 @@ a { color: inherit; }
 }
 .pulse-head { display: grid; gap: 1rem; }
 .pulse h2 { font-size: var(--step-3); color: var(--asphalt); }
-.pulse-count { font-size: var(--step-1); font-weight: 600; margin: 0; max-width: 40ch; }
+.pulse-count { font-size: var(--step-1); font-weight: 600; margin: 0; max-width: 40ch; color: #15181b; }
 .pulse-count strong { font-family: var(--display); font-weight: 400; font-size: 1.4em; color: var(--paint); }
 .widgets { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 300px); gap: 1.5rem; align-items: start; }
 .widgets iframe { width: 100%; border: 0; border-radius: 10px; background: #fff; }
 .pulse-empty p { font-size: var(--step-0); }
-.powered { font-size: var(--step--1); margin: 0; opacity: .8; }
+.powered { font-size: var(--step--1); margin: 0; color: #15181b; }
 
 /* ---------- ride card ---------- */
 .cardsec {
@@ -200,6 +200,21 @@ a { color: inherit; }
 .bib-stats dt { font-size: .75rem; font-weight: 600; color: #5b6168; }
 .bib-stats dd { margin: 0; font-weight: 800; font-size: var(--step-0); font-variant-numeric: tabular-nums; }
 
+/* ---------- ride with us ---------- */
+.ride { background: var(--paint); color: var(--asphalt); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
+.ride h2 { font-size: var(--step-3); margin-bottom: 1rem; }
+.ride-lead { font-size: var(--step-1); font-weight: 600; max-width: 34ch; margin: 0 0 2.5rem; }
+.ride-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+.ride-steps li { counter-increment: step; }
+.ride-steps li::before { content: counter(step); display: block; font-family: var(--display); font-size: var(--step-3); line-height: 1; color: var(--orange); margin-bottom: .75rem; }
+.ride-steps h3 { font-size: var(--step-1); margin-bottom: .6rem; }
+.ride-steps p { margin: 0 0 1.25rem; max-width: 32ch; }
+
+/* ---------- 404 ---------- */
+.lost { min-height: 70vh; }
+.lost h1 { font-size: var(--step-4); line-height: .95; margin-bottom: 1rem; }
+.lost-note { font-size: var(--step-1); max-width: 34ch; }
+
 /* ---------- how we ride ---------- */
 .how { padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
 .how h2 { font-size: var(--step-3); margin-bottom: 2.5rem; }
@@ -225,7 +240,7 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .hero, .cardsec { grid-template-columns: 1fr; }
   .hero::before { display: none; }
-  .rules { grid-template-columns: 1fr; gap: 2rem; }
+  .rules, .ride-steps { grid-template-columns: 1fr; gap: 2rem; }
   .widgets { grid-template-columns: minmax(0, 300px); }
   .top nav a:not(.nav-join) { display: none; }
   .bib { transform: none; }

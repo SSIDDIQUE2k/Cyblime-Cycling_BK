@@ -37,6 +37,7 @@ const TYPES = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".webmanifest": "application/manifest+json",
@@ -54,7 +55,7 @@ const SECURITY_HEADERS = {
     "font-src https://fonts.gstatic.com",
     "frame-src https://www.strava.com",
     "script-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
     "frame-ancestors 'none'",
   ].join("; "),
 };
@@ -161,13 +162,22 @@ async function serveStatic(req, res, pathname) {
     const s = await stat(file);
     if (s.isDirectory()) file = join(file, "index.html");
   } catch {
-    file = join(ROOT, "index.html"); // single-page fallback
+    return notFound(req, res); // one-page site: anything else is a real 404
   }
   try {
     const body = await readFile(file);
     const ext = extname(file);
     const cache = ext === ".html" ? "no-cache" : "public, max-age=86400";
     send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache });
+  } catch {
+    return notFound(req, res);
+  }
+}
+
+async function notFound(req, res) {
+  try {
+    const body = await readFile(join(ROOT, "404.html"));
+    send(res, 404, req.method === "HEAD" ? "" : body, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
   } catch {
     send(res, 404, "Not found");
   }
