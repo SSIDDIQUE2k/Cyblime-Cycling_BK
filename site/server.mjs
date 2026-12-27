@@ -7,7 +7,7 @@
 //   STRAVA_CLIENT_SECRET       from strava.com/settings/api
 //   STRAVA_REFRESH_TOKEN       a club member's refresh token (scope: read) — used only for club info
 //   STRAVA_CLUB_ID             defaults to 762372
-//   STRAVA_CLUB_WIDGET         optional: the code from the club's "Share > Widgets" embed URL
+//   STRAVA_CLUB_WIDGET         optional: overrides the built-in club widget code
 //                              (https://www.strava.com/clubs/<id>/latest-rides/<CODE>?show_rides=true)
 //   RIDE_CARD                  set to "on" once Strava allows more than 1 connected athlete
 //   PUBLIC_URL                 e.g. https://web-production-abb25.up.railway.app (for the OAuth redirect)
@@ -29,7 +29,8 @@ const CLIENT_ID = process.env.STRAVA_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET || "";
 // Ride cards stay off until Strava raises the app's athlete limit above 1.
 const RIDE_CARD = Boolean(CLIENT_ID && CLIENT_SECRET && process.env.RIDE_CARD === "on");
-const WIDGET = (process.env.STRAVA_CLUB_WIDGET || "").replace(/[^a-zA-Z0-9]/g, "");
+// Public embed code from the club page (Share Club Activities). Not a secret; it never expires.
+const WIDGET = (process.env.STRAVA_CLUB_WIDGET || "0a98b07249a51bc431e896e6fb7be559b91b16ce").replace(/[^a-zA-Z0-9]/g, "");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",

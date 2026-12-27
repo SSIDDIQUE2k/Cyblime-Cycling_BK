@@ -226,7 +226,7 @@ a { color: inherit; }
   .hero, .cardsec { grid-template-columns: 1fr; }
   .hero::before { display: none; }
   .rules { grid-template-columns: 1fr; gap: 2rem; }
-  .widgets { grid-template-columns: minmax(0, 340px); }
+  .widgets { grid-template-columns: minmax(0, 300px); }
   .top nav a:not(.nav-join) { display: none; }
   .bib { transform: none; }
   .bib.filled { transform: none; }
