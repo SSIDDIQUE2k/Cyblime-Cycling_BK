@@ -37,7 +37,7 @@ export const ACHIEVEMENTS = [
   { id: "century", name: "Century Club", text: "Finish 100 races", test: (s) => s.races >= 100, goal: (s) => [s.races, 100] },
   { id: "sprint", name: "Sprint Specialist", text: "Hit 10 strokes in one second", test: (s) => s.peak >= 10, goal: (s) => [s.peak, 10] },
   { id: "streak", name: "Unstoppable", text: "Win 5 races in a row", test: (s) => s.bestStreak >= 5, goal: (s) => [s.bestStreak, 5] },
-  { id: "explorer", name: "Route Explorer", text: "Finish every route", test: (s) => ["prospect", "bridge", "night", "endurance"].every((r) => s.routes[r]), goal: (s) => [["prospect", "bridge", "night", "endurance"].filter((r) => s.routes[r]).length, 4] },
+  { id: "explorer", name: "Route Explorer", text: "Finish every route", test: (s) => ["prospect", "bridge", "waterfront", "coney", "night", "endurance"].every((r) => s.routes[r]), goal: (s) => [["prospect", "bridge", "waterfront", "coney", "night", "endurance"].filter((r) => s.routes[r]).length, 6] },
   { id: "owl", name: "Night Owl", text: "Finish the Night Ride", test: (s) => !!s.routes.night, goal: (s) => [s.routes.night ? 1 : 0, 1] },
   { id: "rival", name: "Friendly Rivalry", text: "Race a friend's challenge", test: (s) => s.challenges >= 1, goal: (s) => [s.challenges, 1] },
   { id: "champ", name: "Club Champion", text: "Top a weekly challenge", test: (s) => s.weeklyWins >= 1, goal: (s) => [s.weeklyWins, 1] },
@@ -55,17 +55,17 @@ export function jerseyUnlocked(id, s) {
     case "black": return s.races >= 5;
     case "green": return (s.routeWins.prospect || 0) >= 3;
     case "sunset": return s.races >= 10;
-    case "water": return !!s.routes.bridge;
+    case "water": return !!s.routes.waterfront;
     case "night": return !!s.routes.night;
     case "red": return s.peak >= 10;
     case "gold": return s.wins >= 25;
     case "weekly": return s.weeklyWins >= 1;
-    case "elite": return ["prospect", "bridge", "night", "endurance"].every((r) => (s.routeWins[r] || 0) >= 1);
+    case "elite": return ["prospect", "bridge", "waterfront", "coney", "night", "endurance"].every((r) => (s.routeWins[r] || 0) >= 1);
     default: return false;
   }
 }
 export function jerseyProgress(id, s) {
-  const map = { black: [s.races, 5], green: [s.routeWins.prospect || 0, 3], sunset: [s.races, 10], red: [s.peak, 10], gold: [s.wins, 25], weekly: [s.weeklyWins, 1], water: [s.routes.bridge ? 1 : 0, 1], night: [s.routes.night ? 1 : 0, 1], elite: [["prospect", "bridge", "night", "endurance"].filter((r) => s.routeWins[r]).length, 4] };
+  const map = { black: [s.races, 5], green: [s.routeWins.prospect || 0, 3], sunset: [s.races, 10], red: [s.peak, 10], gold: [s.wins, 25], weekly: [s.weeklyWins, 1], water: [s.routes.waterfront ? 1 : 0, 1], night: [s.routes.night ? 1 : 0, 1], elite: [["prospect", "bridge", "waterfront", "coney", "night", "endurance"].filter((r) => s.routeWins[r]).length, 6] };
   return map[id] || [1, 1];
 }
 

@@ -488,13 +488,14 @@ export function mountSprint(root) {
   function opt(group, value, label, current, extra = "") { return `<button type="button" class="sp-chip" data-act="set" data-k="${group}" data-v="${value}" aria-pressed="${current === value}" ${extra}>${label}</button>`; }
   function racePanel() {
     const s = stats(store);
-    const routeOK = (id) => id === "prospect" || id === "endurance" || (id === "bridge" ? s.races >= 3 : s.races >= 6);
+    const NEED = { bridge: 3, waterfront: 4, coney: 5, night: 6 };
+    const routeOK = (id) => !NEED[id] || s.races >= NEED[id];
     return `
       <fieldset><legend>Mode</legend>
         ${opt("mode", "quick", "Quick race", settings.mode)}${opt("mode", "trial", "Time trial", settings.mode)}${opt("mode", "weekly", "Weekly challenge", settings.mode)}${opt("mode", "endurance", "Endurance (2 laps)", settings.mode)}
       </fieldset>
       <fieldset><legend>Route</legend>
-        ${["prospect", "bridge", "night"].map((id) => opt("route", id, `${ROUTES[id].name} <small>${ROUTES[id].level}${routeOK(id) ? "" : ` · unlocks after ${id === "bridge" ? 3 : 6} races`}</small>`, settings.route, routeOK(id) ? "" : "disabled")).join("")}
+        ${["prospect", "bridge", "waterfront", "coney", "night"].map((id) => opt("route", id, `${ROUTES[id].name} <small>${ROUTES[id].level}${routeOK(id) ? "" : ` · unlocks after ${NEED[id]} races`}</small>`, settings.route, routeOK(id) ? "" : "disabled")).join("")}
       </fieldset>
       <fieldset><legend>Opponents</legend>
         ${["easy", "normal", "hard", "elite"].map((d) => opt("difficulty", d, d[0].toUpperCase() + d.slice(1), settings.difficulty)).join("")}
@@ -545,7 +546,7 @@ export function mountSprint(root) {
     return `
       <div class="sp-board-ctl">
         ${["today", "week", "month", "all"].map((p) => `<button type="button" class="sp-chip" data-act="board-period" data-v="${p}" aria-pressed="${boardQ.period === p}">${{ today: "Today", week: "This week", month: "This month", all: "All time" }[p]}</button>`).join("")}
-        <label>Route <select data-board-route>${["prospect", "bridge", "night", "endurance"].map((id) => `<option value="${id}" ${boardQ.route === id ? "selected" : ""}>${ROUTES[id].name}</option>`).join("")}</select></label>
+        <label>Route <select data-board-route>${["prospect", "bridge", "waterfront", "coney", "night", "endurance"].map((id) => `<option value="${id}" ${boardQ.route === id ? "selected" : ""}>${ROUTES[id].name}</option>`).join("")}</select></label>
         <label class="sp-check"><input type="checkbox" data-board-assisted ${boardQ.assisted ? "checked" : ""}> Assisted</label>
       </div>
       <div class="sp-board" aria-live="polite"><p class="sp-note">Loading…</p></div>`;
@@ -590,7 +591,7 @@ export function mountSprint(root) {
   }
   function awardsPanel() {
     const s = stats(store);
-    const bests = ["prospect", "bridge", "night", "endurance"].map((id) => { const b = getBest(id, false); return `<li>${ROUTES[id].name}: <b>${b ? fmtTime(b.time) : "no time yet"}</b></li>`; }).join("");
+    const bests = ["prospect", "bridge", "waterfront", "coney", "night", "endurance"].map((id) => { const b = getBest(id, false); return `<li>${ROUTES[id].name}: <b>${b ? fmtTime(b.time) : "no time yet"}</b></li>`; }).join("");
     return `
       <dl class="sp-stats wide">
         <div><dt>Races</dt><dd>${s.races}</dd></div><div><dt>Wins</dt><dd>${s.wins}</dd></div><div><dt>Podiums</dt><dd>${s.podiums}</dd></div>
@@ -625,7 +626,7 @@ export function mountSprint(root) {
   async function renderCard(i) {
     const R = race;
     const img = results.querySelector(".sp-card-img"), dl = results.querySelector("[data-card-dl]");
-    const blob = await makeCard(CARD_SIZES[i], { route: R.route, routeId: R.route.id, time: R.me.finish, place: R.opps.length ? R.place : null, field: R.opps.length + 1, avg: R.result.stats.avg, look, name: store.get("name", ""), url: location.host + (R.challengeCode ? `/sprint/challenge/${R.challengeCode}` : "/sprint") });
+    const blob = await makeCard(CARD_SIZES[i], { route: R.route, routeId: R.route.id, time: R.me.finish, place: R.opps.length ? R.place : null, field: R.opps.length + 1, avg: R.result.stats.avg, look, name: store.get("name", ""), url: location.host + (R.challengeCode ? `/sprint/challenge/${R.challengeCode}` : "/sprint"), link: location.origin + (R.challengeCode ? `/sprint/challenge/${R.challengeCode}` : "/sprint") });
     if (!blob) return;
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     const url = URL.createObjectURL(blob);

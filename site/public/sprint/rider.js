@@ -6,7 +6,7 @@ export const JERSEYS = [
   { id: "black", name: "Brooklyn Black", base: "#23262a", trim: "#f5c518", accent: "#f7f7f2", pattern: "pinstripe", need: "Finish 5 races" },
   { id: "green", name: "Prospect Green", base: "#2f6e45", trim: "#f7f7f2", accent: "#a5d36a", pattern: "chevron", need: "Win 3 Prospect Park races" },
   { id: "sunset", name: "Sunset Orange", base: "#f2642d", trim: "#5a2a6e", accent: "#f5c518", pattern: "fade", need: "Finish 10 races" },
-  { id: "water", name: "Waterfront Blue", base: "#1d4f91", trim: "#7fd0e0", accent: "#f7f7f2", pattern: "waves", need: "Finish the Brooklyn Bridge route" },
+  { id: "water", name: "Waterfront Blue", base: "#1d4f91", trim: "#7fd0e0", accent: "#f7f7f2", pattern: "waves", need: "Finish the Brooklyn Waterfront route" },
   { id: "night", name: "Night Rider", base: "#141a2b", trim: "#7b8cff", accent: "#f5c518", pattern: "split", need: "Finish the Night Ride" },
   { id: "red", name: "Sprint Red", base: "#c8302c", trim: "#f7f7f2", accent: "#23262a", pattern: "hoops", need: "Hit a peak of 10 strokes per second" },
   { id: "gold", name: "Champion Gold", base: "#e0b11c", trim: "#23262a", accent: "#f7f7f2", pattern: "sash", need: "Win 25 races" },
