@@ -4,6 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handlePosts } from "./posts.mjs";
+import { handleSprint, isSprintPage } from "./sprint.mjs";
 import { getRides } from "./rides.mjs";
 import { renderHome, renderStory, renderSitemap } from "./pages.mjs";
 import { chownSync, readdirSync, existsSync as _exists } from "node:fs";
@@ -34,6 +35,7 @@ const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
@@ -88,7 +90,7 @@ async function serveStatic(req, res, pathname) {
   try {
     const body = await readFile(file);
     const ext = extname(file);
-    const cache = [".html", ".js", ".css", ".json"].includes(ext) ? "no-cache" : "public, max-age=86400";
+    const cache = [".html", ".js", ".mjs", ".css", ".json"].includes(ext) ? "no-cache" : "public, max-age=86400";
     const extra = p.startsWith("/admin") ? { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } : {};
     send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, ...extra });
   } catch {
@@ -119,6 +121,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (await handlePosts(req, res, url, send)) return;
+    if (await handleSprint(req, res, url, send)) return;
 
     if (url.pathname === "/admin" ) return send(res, 301, "", { Location: "/admin/" });
 
@@ -140,6 +143,7 @@ const server = createServer(async (req, res) => {
       return send(res, 301, "", { Location: id ? `/stories/${encodeURIComponent(id)}` : "/#stories" });
     }
     if (url.pathname === "/privacy") return serveStatic(req, res, "/privacy.html");
+    if (isSprintPage(url.pathname)) return serveStatic(req, res, "/sprint.html");
     if (url.pathname === "/sitemap.xml") return send(res, 200, req.method === "HEAD" ? "" : await renderSitemap(publicUrl(req)), { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     if (url.pathname === "/robots.txt") return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${publicUrl(req)}/sitemap.xml\n`, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return serveStatic(req, res, url.pathname);

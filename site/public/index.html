@@ -20,8 +20,9 @@
   <link rel="preload" href="/fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/sprint/sprint.css">
   <script src="/app.js" defer></script>
-  <script src="/game.js" defer></script>
+  <script type="module" src="/sprint/sprint.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -74,77 +75,7 @@
         </div>
       </div>
 
-      <figure class="ride-game" aria-labelledby="game-cap">
-          <div class="scene-wrap">
-            <button class="scene-btn" id="pedal" type="button" aria-describedby="game-cap">
-              <span class="sr">Pedal</span>
-              <svg class="park-scene" viewBox="0 0 600 340" aria-hidden="true" focusable="false">
-              <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sky-top" stop-color="#137786"/><stop offset="1" class="sky-low" stop-color="#5cc3cf"/></linearGradient>
-              </defs>
-              <rect width="600" height="340" fill="url(#sky)"/>
-              <g id="stars" class="stars"><circle cx="40" cy="30" r="1.6"/><circle cx="120" cy="64" r="1.2"/><circle cx="190" cy="22" r="1.8"/><circle cx="260" cy="54" r="1.2"/><circle cx="330" cy="28" r="1.5"/><circle cx="400" cy="70" r="1.1"/><circle cx="560" cy="40" r="1.7"/><circle cx="90" cy="110" r="1.1"/><circle cx="300" cy="100" r="1.3"/><circle cx="430" cy="120" r="1"/><circle cx="530" cy="110" r="1.2"/></g>
-              <circle id="sun" class="sun" cx="486" cy="68" r="30" fill="#f5c518"/>
-              <g id="layer-far" class="hills"><path d="M0 236 Q22 138 45 173 Q66 151 87 186 Q112 146 138 181 Q165 127 193 162 Q219 126 246 161 Q267 128 289 163 Q321 142 353 177 Q377 130 400 165 Q434 150 469 185 Q495 148 520 183 Q541 164 562 199 Q586 159 611 194 Q632 131 654 166 Q686 137 719 172 Q747 132 776 167 Q802 151 827 186 Q848 147 869 182 Q892 127 915 162 Q942 152 968 187 Q997 138 1026 173 Q1050 143 1075 178 Q1105 157 1136 192 Q1164 135 1193 170 Q1226 146 1259 181 L1200 236 Z" fill="#24553a"/></g>
-              <g id="layer-near"><g transform="translate(20 0)"><rect x="-4" y="199" width="8" height="37" fill="#4b3a2c"/><circle cx="0" cy="188" r="22" fill="#3a7d4f"/><circle cx="-13" cy="199" r="15" fill="#3a7d4f"/><circle cx="13" cy="197" r="16" fill="#3a7d4f"/></g><g transform="translate(86 0)"><rect x="-4" y="190" width="8" height="46" fill="#4b3a2c"/><circle cx="0" cy="177" r="27" fill="#3a7d4f"/><circle cx="-16" cy="190" r="18" fill="#3a7d4f"/><circle cx="16" cy="188" r="19" fill="#3a7d4f"/></g><g transform="translate(193 0)"><rect x="-4" y="187" width="8" height="49" fill="#4b3a2c"/><circle cx="0" cy="172" r="30" fill="#3a7d4f"/><circle cx="-17" cy="187" r="20" fill="#3a7d4f"/><circle cx="17" cy="184" r="21" fill="#3a7d4f"/></g><g transform="translate(291 0)"><rect x="-4" y="188" width="8" height="48" fill="#4b3a2c"/><circle cx="0" cy="174" r="29" fill="#2f6e45"/><circle cx="-17" cy="188" r="19" fill="#2f6e45"/><circle cx="17" cy="186" r="20" fill="#2f6e45"/></g><g transform="translate(368 0)"><rect x="-4" y="195" width="8" height="41" fill="#4b3a2c"/><circle cx="0" cy="183" r="25" fill="#2f6e45"/><circle cx="-14" cy="195" r="16" fill="#2f6e45"/><circle cx="14" cy="193" r="17" fill="#2f6e45"/></g><g transform="translate(431 0)"><rect x="-2" y="168" width="4" height="66" fill="#1c2024"/><rect x="-9" y="162" width="18" height="8" rx="3" fill="#1c2024"/><circle cx="0" cy="166" r="5" fill="#f5c518"/></g><g transform="translate(509 0)"><rect x="-4" y="203" width="8" height="33" fill="#4b3a2c"/><circle cx="0" cy="193" r="20" fill="#438a58"/><circle cx="-12" cy="203" r="13" fill="#438a58"/><circle cx="12" cy="201" r="14" fill="#438a58"/></g><g transform="translate(604 0)"><rect x="-4" y="186" width="8" height="50" fill="#4b3a2c"/><circle cx="0" cy="171" r="30" fill="#2f6e45"/><circle cx="-17" cy="186" r="20" fill="#2f6e45"/><circle cx="17" cy="184" r="21" fill="#2f6e45"/></g><g transform="translate(679 0)"><rect x="-4" y="192" width="8" height="44" fill="#4b3a2c"/><circle cx="0" cy="179" r="26" fill="#3a7d4f"/><circle cx="-15" cy="192" r="18" fill="#3a7d4f"/><circle cx="15" cy="190" r="19" fill="#3a7d4f"/></g><g transform="translate(786 0)"><rect x="-4" y="193" width="8" height="43" fill="#4b3a2c"/><circle cx="0" cy="180" r="26" fill="#2f6e45"/><circle cx="-15" cy="193" r="17" fill="#2f6e45"/><circle cx="15" cy="191" r="18" fill="#2f6e45"/></g><g transform="translate(849 0)"><rect x="-4" y="202" width="8" height="34" fill="#4b3a2c"/><circle cx="0" cy="191" r="21" fill="#3a7d4f"/><circle cx="-12" cy="202" r="14" fill="#3a7d4f"/><circle cx="12" cy="200" r="15" fill="#3a7d4f"/></g><g transform="translate(929 0)"><rect x="-4" y="195" width="8" height="41" fill="#4b3a2c"/><circle cx="0" cy="183" r="25" fill="#3a7d4f"/><circle cx="-14" cy="195" r="16" fill="#3a7d4f"/><circle cx="14" cy="193" r="17" fill="#3a7d4f"/></g><g transform="translate(1011 0)"><rect x="-4" y="188" width="8" height="48" fill="#4b3a2c"/><circle cx="0" cy="174" r="29" fill="#2f6e45"/><circle cx="-17" cy="188" r="19" fill="#2f6e45"/><circle cx="17" cy="186" r="20" fill="#2f6e45"/></g><g transform="translate(1114 0)"><rect x="-4" y="197" width="8" height="39" fill="#4b3a2c"/><circle cx="0" cy="185" r="24" fill="#2f6e45"/><circle cx="-14" cy="197" r="16" fill="#2f6e45"/><circle cx="14" cy="195" r="17" fill="#2f6e45"/></g></g>
-              <rect class="grass" y="234" width="600" height="30" fill="#2f6e45"/>
-              <rect y="262" width="600" height="78" fill="#353a40"/>
-              <rect y="262" width="600" height="4" fill="#5b6168"/>
-              <g id="layer-road"><rect x="0" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="52" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="104" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="156" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="208" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="260" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="312" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="364" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="416" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="468" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="520" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="572" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="624" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="676" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="728" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="780" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="832" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="884" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="936" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="988" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="1040" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="1092" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="1144" y="293" width="28" height="5" rx="2" fill="#f5c518"/><rect x="1196" y="293" width="28" height="5" rx="2" fill="#f5c518"/></g>
-              <g id="sign" transform="translate(470 0)">
-                <rect x="-2" y="196" width="5" height="68" fill="#1c2024"/>
-                <rect x="-70" y="168" width="140" height="34" rx="6" fill="#f7f7f2" stroke="#2a2e33" stroke-width="3"/>
-                <text id="sign-text" x="0" y="191" text-anchor="middle" class="sign-text">Grand Army Plaza</text>
-              </g>
-              <g id="pack"></g>
-              <g id="cyclist">
-                <g class="leg-far"><path id="leg-far" d="M0 0" /></g>
-                <g id="wheel-rear" transform="translate(200 266)"><circle r="34" class="tire"/><g class="spokes"><path d="M-30 0H30M0-30V30M-21-21L21 21M-21 21L21-21"/></g><circle r="5" class="hubcap"/></g>
-                <g id="wheel-front" transform="translate(318 266)"><circle r="34" class="tire"/><g class="spokes"><path d="M-30 0H30M0-30V30M-21-21L21 21M-21 21L21-21"/></g><circle r="5" class="hubcap"/></g>
-                <path class="frame" d="M200 266 L252 270 L236 206 Z M236 206 L306 206 L318 266 M252 270 L304 222"/>
-                <path class="frame-dark" d="M228 200h20M306 206l4-12M310 194c10 0 14 8 6 14"/>
-                <g id="crank" transform="translate(252 270)"><circle r="9" class="ring"/><path id="crank-arm" class="crank-arm" d="M0 0L0 16"/></g>
-                <path class="torso" d="M238 194 L292 158"/>
-                <path class="arm" d="M290 160 L304 182 L314 196"/>
-                <g class="head"><circle cx="302" cy="142" r="13" class="face"/><path class="helmet" d="M288 140c0-14 12-22 24-18c8 3 11 10 10 16z"/><path class="shades" d="M306 141h10"/></g>
-                <g class="leg-near"><path id="leg-near" d="M0 0" /></g>
-              </g>
-              <g id="snow" class="snow"></g>
-            </svg>
-              <span class="scene-hint" id="scene-hint" aria-hidden="true">Click to pedal</span>
-            </button>
-            <div class="fx" id="fx" aria-hidden="true"></div>
-            <button class="kudos" id="kudos" type="button" hidden><span aria-hidden="true">&#128077;</span><span class="sr">Catch the kudos for bonus miles</span></button>
-            <p class="boost-banner" id="boost-banner" aria-hidden="true" hidden>Drafting &times;6</p>
-          </div>
-          <div class="bank">
-            <p class="bank-miles"><span id="bank">0</span> <span class="bank-unit">mi</span></p>
-            <p class="bank-rates"><span><b id="per-click">0.1</b> per click</span> <span><b id="per-sec">0</b> per second</span> <span><b id="speed">0</b> mph</span></p>
-          </div>
-          <div class="boost-row">
-            <button class="boost-btn" id="boost" type="button"><span class="boost-label" id="boost-label">Draft the pack: &times;6 miles for 15s</span><span class="boost-fill" id="boost-fill"></span></button>
-          </div>
-          <div class="shop" id="shop">
-            <div class="shop-tabs" role="tablist" aria-label="Game shop">
-              <button role="tab" id="tab-up" aria-selected="true" aria-controls="panel-up" type="button">Upgrades</button>
-              <button role="tab" id="tab-garage" aria-selected="false" aria-controls="panel-garage" type="button" tabindex="-1">Garage</button>
-            </div>
-            <div role="tabpanel" id="panel-up" aria-labelledby="tab-up"><ul class="shop-list" id="shop-list"></ul></div>
-            <div role="tabpanel" id="panel-garage" aria-labelledby="tab-garage" hidden>
-              <p class="garage-h">Bike paint</p><ul class="chips" id="paints"></ul>
-              <p class="garage-h">Park scene</p><ul class="chips" id="scenes"></ul>
-              <p class="garage-stats" id="garage-stats"></p>
-              <div class="game-actions">
-                <button class="btn btn-small" id="share-lap" type="button">Share my miles</button>
-                <a class="odo-ride" id="odo-ride" href="https://www.strava.com/clubs/762372" rel="noopener">Ride the real loop with us</a>
-                <button class="btn btn-small btn-quiet" id="reset" type="button">Start over</button>
-              </div>
-            </div>
-          </div>
-          <p class="sr" id="game-live" aria-live="polite"></p>
-          <div class="flag" id="flag" aria-hidden="true"></div>
-          <figcaption id="game-cap" class="sr">A clicker game. Click or tap the park, or press the space bar, to pedal and earn miles. Spend miles on upgrades and club riders who ride for you. Progress is saved on this device.</figcaption>
-        </figure>
+      <div class="hero-sprint" data-sprint="compact" aria-label="Cyblime Sprint racing game"></div>
     </section>
 
     <section class="stories" id="stories" aria-labelledby="stories-title" hidden>

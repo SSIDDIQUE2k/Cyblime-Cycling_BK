@@ -186,6 +186,6 @@ export async function renderStory(id, base) {
 
 export async function renderSitemap(base) {
   const posts = (await publishedPosts()).filter(isStory);
-  const urls = [`<url><loc>${base}/</loc></url>`, ...posts.map((p) => `<url><loc>${esc(base + storyPath(p.id))}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(p.date) ? `<lastmod>${p.date}</lastmod>` : ""}</url>`)];
+  const urls = [`<url><loc>${base}/</loc></url>`, `<url><loc>${base}/sprint</loc></url>`, ...posts.map((p) => `<url><loc>${esc(base + storyPath(p.id))}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(p.date) ? `<lastmod>${p.date}</lastmod>` : ""}</url>`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
