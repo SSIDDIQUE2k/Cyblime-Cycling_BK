@@ -242,7 +242,8 @@ async function serveStatic(req, res, pathname) {
   try {
     const body = await readFile(file);
     const ext = extname(file);
-    const cache = ext === ".html" ? "no-cache" : "public, max-age=86400";
+    // Pages, scripts and styles are re-checked on every visit so updates show at once.
+    const cache = [".html", ".js", ".css", ".json"].includes(ext) ? "no-cache" : "public, max-age=86400";
     const extra = p.startsWith("/admin") ? { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } : {};
     send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, ...extra });
   } catch {
