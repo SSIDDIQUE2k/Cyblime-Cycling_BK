@@ -52,7 +52,7 @@ const rideHref = (r) => r.link || (r.id ? storyPath(r.id) : CLUB);
 
 export function nextRideHtml(rides) {
   if (!rides.length) {
-    return `        <a class="next-ride" id="next-ride" href="${CLUB}/group_events" rel="noopener">
+    return `        <a class="next-ride" id="next-ride" href="${CLUB}" rel="noopener">
           <span class="next-ride-tag">Next ride</span>
           <span class="next-ride-when">Coming soon</span>
           <span class="next-ride-title">The next ride is posted on Strava a few days ahead.</span>
