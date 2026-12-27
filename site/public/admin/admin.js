@@ -235,6 +235,16 @@ $("signout").addEventListener("click", async () => {
 });
 
 $("new").addEventListener("click", () => openEditor());
+
+$("tpl-rotw").addEventListener("click", () => {
+  const title = $("f-title"), body = $("f-body");
+  if (!/^rider of the week/i.test(title.value)) title.value = `Rider of the week: ${title.value}`.trim();
+  if (!body.value.trim()) {
+    body.value = "[First name] led the club's Strava board this week.\n\nWhat they rode:\n\nBest moment:\n\nWhat's next:";
+  }
+  title.focus();
+  title.setSelectionRange(title.value.length, title.value.length);
+});
 $("cancel").addEventListener("click", () => { notice(""); show("posts"); });
 $("draft").addEventListener("click", () => save(true));
 $("form").addEventListener("submit", (e) => { e.preventDefault(); save(false); });

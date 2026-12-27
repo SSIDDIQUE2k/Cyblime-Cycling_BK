@@ -118,6 +118,7 @@
             <p class="odo-timer"><span>Lap <b id="lap-no">1</b></span> <span id="lap-time">0:00.0</span> <span class="odo-best">Best <b id="best-time">none yet</b></span></p>
             <p class="odo-note" id="odo-note" aria-live="polite">Spin the crank to race a lap of the park</p>
             <button class="btn btn-small" id="share-lap" type="button" hidden>Share my lap</button>
+            <a class="odo-ride" id="odo-ride" href="https://www.strava.com/clubs/762372" rel="noopener" hidden>Ride the real loop with us</a>
           </div>
           <div class="flag" id="flag" aria-hidden="true"></div>
         </div>
@@ -167,13 +168,20 @@
     <section class="pulse" id="pulse" aria-labelledby="pulse-title">
       <div class="pulse-head">
         <h2 id="pulse-title">The club on Strava</h2>
-        <p class="pulse-count" id="pulse-count">Every ride our members log goes to the club on Strava. That's where you'll see who's riding, the weekly leaderboard and the next group ride.</p>
+        <p class="pulse-count">Every ride our members log goes to the club on Strava. Here's the week so far and the latest rides, straight from Strava.</p>
       </div>
-      <ul class="tiles">
-        <li><a class="tile" href="https://www.strava.com/clubs/762372/recent_activity" rel="noopener"><span class="tile-k">This week</span><span class="tile-t">See who's been riding</span></a></li>
-        <li><a class="tile" href="https://www.strava.com/clubs/762372/leaderboard" rel="noopener"><span class="tile-k">Leaderboard</span><span class="tile-t">Miles, time and longest ride</span></a></li>
-        <li><a class="tile" href="https://www.strava.com/clubs/762372" rel="noopener"><span class="tile-k">Group rides</span><span class="tile-t">The next club ride and RSVPs</span></a></li>
-      </ul>
+      <div class="board">
+        <div class="widget-card board-week">
+          <iframe class="strava-widget" title="CyBlime riding totals this week, from Strava" src="https://www.strava.com/clubs/762372/latest-rides/0a98b07249a51bc431e896e6fb7be559b91b16ce?show_rides=false" height="160" loading="lazy" scrolling="no"></iframe>
+        </div>
+        <div class="widget-card board-rides">
+          <iframe class="strava-widget" title="Latest rides from CyBlime members, from Strava" src="https://www.strava.com/clubs/762372/latest-rides/0a98b07249a51bc431e896e6fb7be559b91b16ce?show_rides=true" height="454" loading="lazy" scrolling="no"></iframe>
+        </div>
+        <ul class="tiles board-links">
+          <li><a class="tile" href="https://www.strava.com/clubs/762372/leaderboard" rel="noopener"><span class="tile-k">Leaderboard</span><span class="tile-t">Miles, time and longest ride</span></a></li>
+          <li><a class="tile" href="https://www.strava.com/clubs/762372" rel="noopener"><span class="tile-k">Group rides</span><span class="tile-t">The next club ride and RSVPs</span></a></li>
+        </ul>
+      </div>
     </section>
 
 

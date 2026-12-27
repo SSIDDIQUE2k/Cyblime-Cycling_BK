@@ -49,3 +49,5 @@
 .adm-check input { width: 22px; height: 22px; accent-color: #c94a17; }
 .adm-ride { display: grid; gap: .4rem; background: #fff7e0; border: 2px solid var(--asphalt); border-radius: 10px; padding: .25rem 1rem 1rem; }
 .adm-ride[hidden] { display: none; }
+.adm-templates { display: grid; gap: .35rem; justify-items: start; padding: .75rem 1rem; border: 2px dashed rgba(42,46,51,.3); border-radius: 10px; }
+.adm-templates .adm-help { margin: 0; }
