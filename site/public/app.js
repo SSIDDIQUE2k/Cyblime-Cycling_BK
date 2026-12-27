@@ -228,11 +228,10 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       };
       let started = false;
       const go = () => { if (!started) { started = true; load(); } };
-      addEventListener("load", () => setTimeout(go, 1200), { once: true });
       if (!("IntersectionObserver" in window)) { go(); return; }
       const io = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) { io.disconnect(); go(); }
-      }, { rootMargin: "3000px 0px" });
+      }, { rootMargin: "1200px 0px" });
       io.observe(box);
       return;
     }
