@@ -175,7 +175,7 @@ a { color: inherit; }
 .park-scene .tire { fill: none; stroke: #15181b; stroke-width: 7; }
 .park-scene .spokes path { stroke: #c8cbc4; stroke-width: 1.5; fill: none; }
 .park-scene .hubcap { fill: #c8cbc4; }
-.park-scene .frame { fill: none; stroke: var(--paint); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.park-scene .frame { fill: none; stroke: var(--bike, var(--paint)); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
 .park-scene .frame-dark { fill: none; stroke: #15181b; stroke-width: 5; stroke-linecap: round; }
 .park-scene .ring { fill: #15181b; }
 .park-scene .crank-arm { stroke: #c8cbc4; stroke-width: 5; stroke-linecap: round; }
@@ -187,12 +187,6 @@ a { color: inherit; }
 .park-scene .leg-near path, .park-scene .leg-far path { fill: none; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
 .park-scene .leg-near path { stroke: #15181b; }
 .park-scene .leg-far path { stroke: #3a3f45; }
-.game-hud { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: .35rem 1.25rem; }
-.hud-speed { margin: 0; font-family: var(--display); font-size: var(--step-2); line-height: 1; color: var(--paint); font-variant-numeric: tabular-nums; }
-.game-hud .odo-miles { margin: 0; }
-.game-hud .odo-timer, .game-hud .loop-bar, .game-hud .odo-note, .game-actions { grid-column: 1 / -1; }
-.loop-bar { height: 10px; border-radius: 999px; background: var(--asphalt-2); overflow: hidden; border: 2px solid #4a5058; }
-.loop-fill { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--lane) 0 14px, #e0b30f 14px 20px); }
 .game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 
 .odo-miles {
@@ -203,9 +197,6 @@ a { color: inherit; }
 .odo-ride[hidden] { display: none; }
 .odo-note { font-size: var(--step--1); color: #c8cbc4; margin: 0; min-height: 2.6em; }
 
-.odo-timer { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0 0 .4rem; font-size: var(--step--1); color: #dfe1dc; font-variant-numeric: tabular-nums; }
-.odo-timer #lap-time { font-weight: 800; color: var(--paint); }
-.odo-best b { color: var(--lane); }
 .btn-small { padding: .5rem 1rem; font-size: var(--step--1); margin-top: .5rem; background: transparent; color: var(--paint); border: 2px solid var(--paint); }
 .btn-small:hover { background: var(--paint); color: var(--asphalt); }
 
@@ -388,4 +379,153 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .tile, .menu-bars, .menu-bars::before, .menu-bars::after { transition: none; }
+}
+
+/* ---- park clicker ---- */
+.scene-wrap { position: relative; }
+.fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 16px; }
+.float {
+  position: absolute; transform: translate(-50%, -50%); font-family: var(--display); font-size: clamp(1rem, 2.4vw, 1.4rem);
+  color: var(--lane); text-shadow: 2px 2px 0 var(--asphalt), -1px -1px 0 var(--asphalt); white-space: nowrap;
+  animation: float-up .9s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.float.big { font-size: clamp(1.2rem, 3vw, 1.8rem); color: var(--paint); text-shadow: 3px 3px 0 var(--strava); animation-duration: 1.4s; }
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -260%) scale(1); }
+}
+.spark {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 2px; background: var(--lane);
+  animation: spark .55s ease-out forwards;
+}
+.spark:nth-child(3n) { background: var(--orange); }
+.spark:nth-child(3n+1) { background: var(--paint); }
+@keyframes spark { to { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(140deg) scale(.4); } }
+.confetti { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: confetti 1.8s cubic-bezier(.3, .4, .6, 1) forwards; }
+@keyframes confetti { to { transform: translateY(420px) rotate(var(--r)); opacity: .2; } }
+.game-toast {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; width: max-content; max-width: 92%;
+  background: var(--paint); color: var(--asphalt); font-weight: 800; font-size: var(--step--1); text-align: center;
+  padding: .5rem .9rem; border-radius: 10px; box-shadow: 4px 4px 0 var(--orange);
+  animation: toast 3.6s ease forwards;
+}
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 20px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+.kudos {
+  position: absolute; z-index: 2; width: 58px; height: 58px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 3px solid var(--paint); background: var(--strava); font-size: 1.6rem; line-height: 1;
+  box-shadow: 0 0 0 0 rgba(252, 76, 2, .6); animation: kudos-pulse 1.2s ease-in-out infinite;
+}
+.kudos.in { animation: kudos-in .45s cubic-bezier(.2, 1.4, .4, 1), kudos-pulse 1.2s .45s ease-in-out infinite; }
+.kudos:hover { transform: scale(1.08); }
+@keyframes kudos-pulse { 50% { box-shadow: 0 0 0 12px rgba(252, 76, 2, 0); transform: translateY(-6px); } }
+@keyframes kudos-in { from { transform: scale(0) rotate(-40deg); } }
+.boost-banner {
+  position: absolute; top: 12px; left: 12px; margin: 0; font-family: var(--display); font-size: var(--step-0); color: var(--asphalt);
+  background: var(--lane); padding: .25rem .7rem; border-radius: 8px; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--asphalt);
+  animation: banner .6s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes banner { to { transform: rotate(3deg) scale(1.06); } }
+.park-scene.boosting { filter: saturate(1.35); }
+.park-scene.boosting #layer-road rect { fill: #fff3b0; }
+
+.bank { display: grid; gap: .2rem; }
+.bank-miles { margin: 0; font-family: var(--display); font-size: var(--step-3); line-height: 1; color: var(--lane); font-variant-numeric: tabular-nums; }
+.bank-unit { font-size: .5em; color: var(--paint); }
+.bank-rates { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0; font-size: var(--step--1); color: #dfe1dc; font-variant-numeric: tabular-nums; }
+.bank-rates b { color: var(--paint); }
+
+.boost-btn {
+  position: relative; width: 100%; overflow: hidden; padding: .7rem 1rem; border: 3px solid var(--paint); border-radius: 12px;
+  background: var(--asphalt-2); color: var(--paint); font: 800 var(--step-0) var(--body); cursor: pointer; text-align: left;
+}
+.boost-btn:not(:disabled) { background: var(--teal-deep); box-shadow: 4px 4px 0 var(--lane); }
+.boost-btn:not(:disabled):hover { background: var(--teal); }
+.boost-btn:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--lane); }
+.boost-btn:disabled { cursor: default; }
+.boost-btn.on { border-color: var(--lane); }
+.boost-label { position: relative; z-index: 1; }
+.boost-fill { position: absolute; inset: 0; transform-origin: left; background: rgba(245, 197, 24, .22); transition: transform .25s linear; }
+.boost-btn:not(:disabled) .boost-fill { background: transparent; }
+
+.shop-tabs { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.shop-tabs [role="tab"] {
+  padding: .45rem 1rem; border: 2px solid #4a5058; border-radius: 999px; background: transparent; color: #dfe1dc;
+  font: 700 var(--step--1) var(--body); cursor: pointer;
+}
+.shop-tabs [aria-selected="true"] { background: var(--paint); color: var(--asphalt); border-color: var(--paint); }
+.shop-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: .5rem; }
+.shop-item {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icon name own" "icon eff cost";
+  align-items: center; gap: .1rem .65rem; width: 100%; padding: .55rem .7rem; text-align: left; cursor: pointer;
+  border: 2px solid #4a5058; border-radius: 12px; background: var(--asphalt-2); color: #b9bdb6; font: inherit;
+  transition: border-color .15s, background .15s;
+}
+.shop-item.can { border-color: var(--lane); color: var(--paint); background: #33383f; }
+.shop-item.can:hover { background: #3b4149; }
+.shop-item.can:active { transform: translateY(1px); }
+.shop-icon { grid-area: icon; width: 30px; height: 30px; border-radius: 8px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25); }
+.shop-item:not(.can) .shop-icon { filter: grayscale(.7) brightness(.7); }
+.shop-name { grid-area: name; font-weight: 800; font-size: var(--step--1); color: inherit; }
+.shop-eff { grid-area: eff; font-size: .8rem; }
+.shop-cost { grid-area: cost; justify-self: end; font-weight: 800; font-size: .85rem; color: var(--lane); font-variant-numeric: tabular-nums; }
+.shop-item:not(.can) .shop-cost { color: #8d928b; }
+.shop-own { grid-area: own; justify-self: end; font-family: var(--display); font-size: 1.15rem; color: var(--paint); }
+.shop-item.mystery .shop-icon { background: #4a5058 !important; }
+.shop-item.pop { animation: pop .35s cubic-bezier(.2, 1.5, .4, 1); }
+.shop-item.nope { animation: nope .3s; }
+@keyframes pop { 40% { transform: scale(1.05); background: var(--teal-deep); } }
+@keyframes nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+.garage-h { margin: .4rem 0 .4rem; font-weight: 800; font-size: var(--step--1); color: var(--paint); }
+.chips { list-style: none; margin: 0 0 .6rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 2px solid #4a5058; background: var(--asphalt-2); color: var(--paint); font: 600 var(--step--1) var(--body);
+}
+.chip[aria-pressed="true"] { border-color: var(--lane); background: #3b4149; }
+.chip:disabled { cursor: default; color: #9a9f98; border-style: dashed; }
+.chip-sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); }
+.garage-stats { font-size: var(--step--1); color: #dfe1dc; margin: .2rem 0 0; }
+.btn-quiet { border-color: #6a7068; color: #c6cac3; }
+
+/* club riders */
+.mini .tire { stroke-width: 6; }
+.mini-spokes path { stroke: #c8cbc4; stroke-width: 2; }
+.mini-frame { fill: none; stroke: #c8cbc4; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.mini-torso { stroke: var(--jersey); stroke-width: 15; stroke-linecap: round; }
+.mini-arm { fill: none; stroke: var(--jersey); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.mini-helmet { fill: var(--jersey); }
+.mini-leg-near path, .mini-leg-far path { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.mini-leg-near path { stroke: #15181b; }
+.mini-leg-far path { stroke: #3a3f45; }
+
+/* scenes */
+.park-scene .stars { fill: #fff; opacity: 0; transition: opacity .6s; }
+.park-scene .snow { display: none; }
+.park-scene.scene-sunset .sky-top { stop-color: #5a2a6e; }
+.park-scene.scene-sunset .sky-low { stop-color: #ff9a4d; }
+.park-scene.scene-sunset .sun { fill: #ff6a3d; transform: translateY(70px); }
+.park-scene.scene-sunset .hills path { fill: #3b3d4a; }
+.park-scene.scene-sunset #layer-near circle { fill: #375c42; }
+.park-scene.scene-night .sky-top { stop-color: #0b1530; }
+.park-scene.scene-night .sky-low { stop-color: #23365e; }
+.park-scene.scene-night .sun { fill: #eef0d8; r: 20px; }
+.park-scene.scene-night .stars { opacity: .9; }
+.park-scene.scene-night .hills path { fill: #18291f; }
+.park-scene.scene-night #layer-near circle { fill: #1f3d2a; }
+.park-scene.scene-night .grass { fill: #1d3a28; }
+.park-scene.scene-snow .sky-top { stop-color: #7d97ad; }
+.park-scene.scene-snow .sky-low { stop-color: #d9e4ec; }
+.park-scene.scene-snow .sun { fill: #fff8de; }
+.park-scene.scene-snow .hills path { fill: #b9c9d4; }
+.park-scene.scene-snow #layer-near circle { fill: #e9f1f5; }
+.park-scene.scene-snow .grass { fill: #f2f6f8; }
+.park-scene.scene-snow .snow { display: block; fill: #fff; }
+.park-scene .flake { animation: snowfall 6s linear infinite; }
+.park-scene .f1 { animation-duration: 8s; } .park-scene .f2 { animation-duration: 5s; animation-delay: -2s; } .park-scene .f3 { animation-duration: 9s; animation-delay: -4s; }
+@keyframes snowfall { from { transform: translate(0, -340px); } to { transform: translate(-40px, 340px); } }
+@media (prefers-reduced-motion: reduce) {
+  .kudos, .kudos.in, .boost-banner, .park-scene .flake { animation: none; }
+  .shop-item.pop, .shop-item.nope, .game-toast { animation: none; }
 }
