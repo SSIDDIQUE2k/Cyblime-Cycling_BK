@@ -105,10 +105,18 @@ async function notFound(req, res) {
   }
 }
 
+const CANONICAL = (() => { try { return process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL) : null; } catch { return null; } })();
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     if (url.pathname === "/healthz") return send(res, 200, "ok");
+
+    const host = String(req.headers.host || "").toLowerCase();
+    if (CANONICAL && host && host !== CANONICAL.host && !LOCAL_HOST.test(host) && !host.endsWith(".railway.internal") && (req.method === "GET" || req.method === "HEAD")) {
+      return send(res, 301, "", { Location: `${CANONICAL.origin}${url.pathname}${url.search}` });
+    }
 
     if (await handlePosts(req, res, url, send)) return;
 

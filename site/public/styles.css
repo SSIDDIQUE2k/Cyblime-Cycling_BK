@@ -304,7 +304,8 @@ main:focus { outline: none; }
 .lost-note { font-size: var(--step-1); max-width: 34ch; }
 
 .how { padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
-.how h2 { font-size: var(--step-3); margin-bottom: 2.5rem; }
+.how h2 { font-size: var(--step-3); margin-bottom: 1rem; }
+.how-motto { font-size: var(--step-1); font-weight: 600; max-width: 36ch; margin: 0 0 2.5rem; color: #dfe1dc; }
 .rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
 .rules li { border-left: 6px solid var(--grass); padding-left: 1.25rem; }
 .rules li:nth-child(2) { border-color: var(--lane); }
