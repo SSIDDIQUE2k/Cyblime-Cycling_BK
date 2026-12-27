@@ -147,13 +147,10 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       $("pulse-empty").hidden = true;
     }
 
-    if (!club.connect) {
-      const btn = $("connect");
-      btn.removeAttribute("href");
-      btn.setAttribute("aria-disabled", "true");
-      btn.style.opacity = ".5";
-      btn.style.pointerEvents = "none";
-      $("card-msg").textContent = "Ride cards are switching on soon.";
+    // The ride card stays hidden until Strava sign-in is switched on (RIDE_CARD=on).
+    if (club.connect) {
+      $("card").hidden = false;
+      $("nav-card").hidden = false;
     }
   } catch { /* page still works without live data */ }
 })();
