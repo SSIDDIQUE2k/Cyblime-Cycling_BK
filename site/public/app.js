@@ -378,7 +378,48 @@ function shuffleElfsight(box) {
   try {
     const r = await fetch("/api/posts", { cache: "no-cache" });
     if (r.ok) posts = (await r.json()).posts || [];
-  } catch { return; }
+  } catch {}
+  const now = new Date();
+  const local = (s) => { const [d, t] = s.split("T"); const [y, mo, da] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number); return new Date(y, mo - 1, da, h, mi); };
+  let feed = [];
+  try { const rr = await fetch("/api/rides"); if (rr.ok) feed = (await rr.json()).rides || []; } catch {}
+  const upcoming = [...posts.filter((p) => p.rideAt), ...feed]
+    .filter((p) => local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3)
+    .sort((a, b) => a.rideAt.localeCompare(b.rideAt))
+    .filter((p, i, all) => i === 0 || !(p.rideAt === all[i - 1].rideAt));
+  const when = (r) => { const d = local(r.rideAt); return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`; };
+  if (upcoming.length) {
+    const r = upcoming[0];
+    $("next-ride-when").textContent = when(r);
+    $("next-ride-title").textContent = r.title;
+    $("next-ride-where").textContent = r.rideWhere ? `Meet at ${r.rideWhere}` : "";
+    $("next-ride-where").hidden = !r.rideWhere;
+    if (r.link) { $("next-ride").href = r.link; $("next-ride").target = "_blank"; $("next-ride-go").textContent = "RSVP on Strava"; }
+    else if (r.id) { $("next-ride").href = `/story.html?id=${encodeURIComponent(r.id)}`; $("next-ride-go").textContent = "Ride details"; }
+    else { $("next-ride-go").textContent = "See it on Strava"; }
+    $("next-ride").hidden = false;
+    const more = $("more-rides");
+    more.replaceChildren(...upcoming.slice(1, 3).map((x) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = x.link || (x.id ? `/story.html?id=${encodeURIComponent(x.id)}` : "https://www.strava.com/clubs/762372");
+      if (x.link) a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = `${when(x)}: ${x.title}`;
+      li.append(a);
+      return li;
+    }));
+    more.hidden = !more.children.length;
+  } else {
+    $("next-ride-when").textContent = "Coming soon";
+    $("next-ride-title").textContent = "The next ride is posted on Strava a few days ahead.";
+    $("next-ride-where").hidden = true;
+    $("next-ride").href = "https://www.strava.com/clubs/762372";
+    $("next-ride").target = "_blank";
+    $("next-ride-go").textContent = "See the schedule on Strava";
+    $("next-ride").hidden = false;
+  }
+  posts = posts.filter((p) => !p.rideAt || local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3 || p.body || p.photo || p.youtube);
   if (!posts.length) return;
 
   const fmt = (d) => {
@@ -403,9 +444,9 @@ function shuffleElfsight(box) {
       const img = document.createElement("img");
       img.src = media; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       fig.append(img);
-      if (p.youtube || p.link) {
+      if (p.youtube || p.link || p.rideAt) {
         const tag = document.createElement("span");
-        tag.className = "story-tag"; tag.textContent = p.link ? "Article" : "Video";
+        tag.className = "story-tag"; tag.textContent = p.rideAt ? "Ride" : p.link ? "Article" : "Video";
         fig.append(tag);
       }
       a.append(fig);

@@ -48,7 +48,7 @@ test("a normal post saves only the fields the server builds", async () => {
   const res = await send("/admin/api/posts", { method: "POST", body: { title: "Ride recap", body: "Good loop.", draft: false } });
   assert.equal(res.status, 200);
   const [post] = saved();
-  assert.deepEqual(Object.keys(post).sort(), ["body", "date", "draft", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "title", "updated", "youtube"]);
+  assert.deepEqual(Object.keys(post).sort(), ["body", "date", "draft", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "updated", "youtube"]);
 });
 
 test("extra fields like isAdmin and role are refused and nothing is saved", async () => {
@@ -107,7 +107,7 @@ test("without signing in, or from another site, nothing can be posted", async ()
 test("the public feed shows only public fields", async () => {
   const { posts } = await (await fetch(BASE + "/api/posts")).json();
   assert.ok(posts.length >= 1);
-  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["body", "date", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "title", "youtube"]);
+  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["body", "date", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "youtube"]);
 });
 
 test("article previews refuse private and local addresses", async () => {
@@ -147,4 +147,16 @@ test("a photo can't be posted without a description", async () => {
   const good = await send("/admin/api/posts", { method: "POST", body: { title: "Photo", body: "x", photo: png, photoAlt: "Riders at the boathouse" } });
   assert.equal(good.status, 200);
   assert.equal((await good.json()).post.photoAlt, "Riders at the boathouse");
+});
+
+test("a ride needs a real date and time", async () => {
+  for (const rideAt of ["tomorrow", "2027-13-01T08:00", "2027-01-03 08:00", "2027-01-03T25:00"]) {
+    const res = await send("/admin/api/posts", { method: "POST", body: { title: "Ride", rideAt } });
+    assert.equal(res.status, 400, rideAt);
+  }
+  const ok = await send("/admin/api/posts", { method: "POST", body: { title: "Sunday loop", rideAt: "2027-01-03T08:00", rideWhere: "Grand Army Plaza" } });
+  assert.equal(ok.status, 200);
+  const { post } = await ok.json();
+  assert.equal(post.rideAt, "2027-01-03T08:00");
+  assert.equal(post.rideWhere, "Grand Army Plaza");
 });

@@ -5,6 +5,7 @@ import { extname, join, normalize } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { handlePosts } from "./posts.mjs";
+import { getRides } from "./rides.mjs";
 import { chownSync, readdirSync, existsSync as _exists } from "node:fs";
 
 (function dropRoot() {
@@ -232,6 +233,10 @@ const server = createServer(async (req, res) => {
     if (await handlePosts(req, res, url, send)) return;
 
     if (url.pathname === "/admin" ) return send(res, 301, "", { Location: "/admin/" });
+
+    if (url.pathname === "/api/rides") {
+      return send(res, 200, JSON.stringify({ rides: await getRides() }), { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" });
+    }
 
     if (url.pathname === "/api/instagram") {
       const posts = await getInstagram();

@@ -71,7 +71,7 @@ function renderList() {
     const badge = document.createElement("span");
     badge.className = `adm-badge${p.draft ? " draft" : ""}`;
     badge.textContent = p.draft ? "Draft" : "Live";
-    meta.append(badge, `${fmt(p.date)}${p.youtube ? " · video" : ""}${p.link ? ` · shared from ${p.linkSite || "another site"}` : ""}`);
+    meta.append(badge, `${p.rideAt ? `Ride ${p.rideAt.replace("T", " ")} · ` : ""}${fmt(p.date)}${p.youtube ? " · video" : ""}${p.link ? ` · shared from ${p.linkSite || "another site"}` : ""}`);
     info.append(h, meta);
 
     const btns = document.createElement("div");
@@ -146,6 +146,10 @@ function openEditor(p = null) {
   linkImage = "";
   $("link-img-note").textContent = "";
   $("link-card").hidden = !(p && p.link);
+  $("f-isride").checked = Boolean(p && p.rideAt);
+  $("f-rideat").value = p && p.rideAt ? p.rideAt : "";
+  $("f-ridewhere").value = p ? p.rideWhere || "" : "";
+  $("ride-fields").hidden = !$("f-isride").checked;
   $("f-photo").value = "";
   $("form-error").textContent = "";
   $("publish").textContent = p && !p.draft ? "Save changes" : "Publish";
@@ -171,6 +175,8 @@ async function save(draft) {
   const title = $("f-title").value.trim();
   const yt = $("f-youtube").value.trim();
   if (!title) { $("form-error").textContent = "Give the post a title."; $("f-title").focus(); return; }
+  const isRide = $("f-isride").checked;
+  if (isRide && !$("f-rideat").value) { $("form-error").textContent = "Pick the ride's date and start time."; $("f-rideat").focus(); return; }
   if ((newPhoto || keepPhoto) && !$("f-alt").value.trim()) { $("form-error").textContent = "Describe the photo for people who can't see it."; $("f-alt").focus(); return; }
   if (yt && !ytId(yt)) { $("form-error").textContent = "That YouTube link doesn't look right. Copy it from the video's Share button."; $("f-youtube").focus(); return; }
   const buttons = [$("publish"), $("draft")];
@@ -193,6 +199,8 @@ async function save(draft) {
         linkSite: $("f-linksite").value,
         linkDesc: $("f-linkdesc").value,
         linkImage,
+        rideAt: isRide ? $("f-rideat").value : "",
+        rideWhere: isRide ? $("f-ridewhere").value : "",
         draft,
       }),
     });
@@ -255,6 +263,14 @@ $("link-get").addEventListener("click", async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Get preview";
+  }
+});
+
+$("f-isride").addEventListener("change", () => {
+  $("ride-fields").hidden = !$("f-isride").checked;
+  if ($("f-isride").checked) {
+    $("f-rideat").focus();
+    $("link-help").textContent = "Paste the Strava event link so riders can RSVP there.";
   }
 });
 
