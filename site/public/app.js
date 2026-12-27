@@ -401,3 +401,67 @@ function shuffleElfsight(box) {
     new MutationObserver(() => mix(grid)).observe(grid, { childList: true });
   }, 500);
 }
+
+// ---------------------------------------------------------------- club stories
+// Posts the club adds at /admin. The section stays hidden until there is one.
+(async function stories() {
+  const sec = $("stories"), list = $("story-list"), more = $("stories-more");
+  if (!sec) return;
+  let posts = [];
+  try {
+    const r = await fetch("/api/posts", { cache: "no-cache" });
+    if (r.ok) posts = (await r.json()).posts || [];
+  } catch { return; }
+  if (!posts.length) return;
+
+  const fmt = (d) => {
+    const t = new Date(`${d}T12:00:00`);
+    return isNaN(t) ? "" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  };
+  const card = (p) => {
+    const li = document.createElement("li");
+    li.className = "story";
+    const a = document.createElement("a");
+    a.href = `/story.html?id=${encodeURIComponent(p.id)}`;
+    a.className = "story-link";
+    const media = p.photo || (p.youtube && `https://i.ytimg.com/vi/${p.youtube}/hqdefault.jpg`);
+    if (media) {
+      const fig = document.createElement("div");
+      fig.className = "story-media";
+      const img = document.createElement("img");
+      img.src = media; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      fig.append(img);
+      if (p.youtube) {
+        const tag = document.createElement("span");
+        tag.className = "story-tag"; tag.textContent = "Video";
+        fig.append(tag);
+      }
+      a.append(fig);
+    }
+    const time = document.createElement("time");
+    time.dateTime = p.date; time.textContent = fmt(p.date);
+    const h = document.createElement("h3");
+    h.textContent = p.title;
+    a.append(time, h);
+    const text = (p.body || "").replace(/\s+/g, " ").trim();
+    if (text) {
+      const ex = document.createElement("p");
+      ex.textContent = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text;
+      a.append(ex);
+    }
+    li.append(a);
+    return li;
+  };
+
+  const PAGE = 6;
+  let shown = 0;
+  const showMore = () => {
+    posts.slice(shown, shown + PAGE).forEach((p) => list.append(card(p)));
+    shown = Math.min(posts.length, shown + PAGE);
+    more.hidden = shown >= posts.length;
+  };
+  more.addEventListener("click", showMore);
+  showMore();
+  sec.hidden = false;
+  $("nav-stories").hidden = false;
+})();

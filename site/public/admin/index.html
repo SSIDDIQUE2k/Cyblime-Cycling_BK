@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Post to the site · CyBlime Cycling Club</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body class="adm">
+  <header class="top">
+    <a class="brand" href="/admin/" aria-label="CyBlime posting home">
+      <img src="/img/logo.png" alt="" width="56" height="56">
+      <span>CyBlime posting</span>
+    </a>
+    <nav aria-label="Admin">
+      <a href="/" target="_blank" rel="noopener">View the site</a>
+      <button class="linkish" id="signout" type="button" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <main id="main" class="adm-main">
+    <p class="adm-alert" id="alert" role="alert" hidden></p>
+
+    <!-- SIGN IN -->
+    <section class="adm-card" id="signin" hidden aria-labelledby="signin-title">
+      <h1 id="signin-title">Sign in to post</h1>
+      <form id="signin-form">
+        <label for="pw">Password</label>
+        <input id="pw" name="password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-orange" type="submit">Sign in</button>
+        <p class="adm-error" id="signin-error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- POSTS -->
+    <section id="posts" hidden aria-labelledby="posts-title">
+      <div class="adm-row">
+        <h1 id="posts-title">Club stories</h1>
+        <button class="btn btn-orange" id="new" type="button">New post</button>
+      </div>
+      <p class="adm-help">Posts show in “Club stories” on the home page, newest first. Drafts stay here until you publish them.</p>
+      <ul class="adm-list" id="list"></ul>
+      <p class="adm-empty" id="empty" hidden>No posts yet. Press “New post” to write the first one.</p>
+    </section>
+
+    <!-- EDITOR -->
+    <section class="adm-card" id="editor" hidden aria-labelledby="editor-title">
+      <h1 id="editor-title">New post</h1>
+      <form id="form" novalidate>
+        <label for="f-title">Title</label>
+        <input id="f-title" maxlength="140" required>
+
+        <label for="f-date">Date</label>
+        <input id="f-date" type="date" required>
+
+        <label for="f-youtube">YouTube video <span class="opt">(optional)</span></label>
+        <input id="f-youtube" inputmode="url" placeholder="https://youtu.be/…" aria-describedby="yt-help">
+        <p class="adm-help" id="yt-help">On YouTube, press Share under the video and paste the link here.</p>
+        <img class="adm-yt" id="yt-preview" alt="" hidden>
+
+        <span class="lbl" id="photo-label">Photo <span class="opt">(optional)</span></span>
+        <div class="adm-photo">
+          <img id="photo-preview" alt="" hidden>
+          <div class="adm-photo-btns">
+            <label class="btn btn-line-dark" for="f-photo">Choose photo</label>
+            <input id="f-photo" class="vh" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-labelledby="photo-label">
+            <button class="btn btn-line-dark" id="photo-remove" type="button" hidden>Remove photo</button>
+          </div>
+        </div>
+        <label for="f-alt" id="alt-label" hidden>Describe the photo <span class="opt">(for people who can't see it)</span></label>
+        <input id="f-alt" maxlength="200" hidden placeholder="Riders lined up at the Prospect Park boathouse">
+
+        <label for="f-body">Story</label>
+        <textarea id="f-body" rows="12" maxlength="20000" aria-describedby="body-help"></textarea>
+        <p class="adm-help" id="body-help">Leave an empty line between paragraphs. Web links turn into links by themselves.</p>
+
+        <p class="adm-error" id="form-error" role="alert"></p>
+        <div class="adm-actions">
+          <button class="btn btn-orange" id="publish" type="submit">Publish</button>
+          <button class="btn btn-line-dark" id="draft" type="button">Save as draft</button>
+          <button class="btn linkish" id="cancel" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

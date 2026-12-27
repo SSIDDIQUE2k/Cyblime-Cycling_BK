@@ -1,0 +1,267 @@
+// Club stories: blog posts with an optional photo and YouTube video.
+// Posted from /admin (password in ADMIN_PASSWORD), shown on the main site.
+//
+// Env:
+//   ADMIN_PASSWORD   turns the admin page on. Long and unique; set it in Railway.
+//   DATA_DIR         where posts and photos are kept. On Railway, add a volume
+//                    mounted at /data (the default) or posts are lost on redeploy.
+
+import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+
+const DATA = process.env.DATA_DIR || (existsSync("/data") ? "/data" : join(process.cwd(), "data"));
+const POSTS_FILE = join(DATA, "posts.json");
+const MEDIA = join(DATA, "media");
+const PASSWORD = process.env.ADMIN_PASSWORD || "";
+const SESSION_DAYS = 7;
+const MAX_BODY = 8 * 1024 * 1024; // a photo up to ~6 MB arrives base64-encoded
+
+export const adminEnabled = () => PASSWORD.length >= 8;
+
+// ---------------------------------------------------------------- storage
+let cache = null;
+
+async function load() {
+  if (cache) return cache;
+  try { cache = JSON.parse(await readFile(POSTS_FILE, "utf8")); }
+  catch { cache = []; }
+  if (!Array.isArray(cache)) cache = [];
+  return cache;
+}
+
+async function save(list) {
+  await mkdir(DATA, { recursive: true });
+  const tmp = `${POSTS_FILE}.${randomBytes(4).toString("hex")}.tmp`;
+  await writeFile(tmp, JSON.stringify(list, null, 2));
+  await rename(tmp, POSTS_FILE); // never leaves a half-written file
+  cache = list;
+}
+
+const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null });
+
+export async function publishedPosts() {
+  const list = await load();
+  return list.filter((p) => !p.draft).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(publicPost);
+}
+
+// ---------------------------------------------------------------- input checks
+export function youtubeId(input) {
+  const s = String(input || "").trim();
+  if (!s) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  let u;
+  try { u = new URL(s); } catch { return undefined; }
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  let id = null;
+  if (host === "youtu.be") id = u.pathname.slice(1);
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/) || [])[1] || null;
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined;
+}
+
+function imageType(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+async function savePhoto(dataUrl) {
+  const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!m) throw new UserError("The photo must be a JPG, PNG or WebP.");
+  const buf = Buffer.from(m[1], "base64");
+  if (buf.length > 6 * 1024 * 1024) throw new UserError("The photo is over 6 MB. Pick a smaller one.");
+  const ext = imageType(buf);
+  if (!ext) throw new UserError("That file isn't a JPG, PNG or WebP photo.");
+  await mkdir(MEDIA, { recursive: true });
+  const name = `${Date.now().toString(36)}-${randomBytes(6).toString("hex")}.${ext}`;
+  await writeFile(join(MEDIA, name), buf);
+  return `/media/${name}`;
+}
+
+async function removePhoto(path) {
+  const name = String(path || "").replace(/^\/media\//, "");
+  if (/^[a-z0-9]+-[a-f0-9]{12}\.(jpg|png|webp)$/.test(name)) await unlink(join(MEDIA, name)).catch(() => {});
+}
+
+class UserError extends Error {}
+
+// ---------------------------------------------------------------- sessions
+const key = () => createHash("sha256").update(`cyblime-admin:${PASSWORD}`).digest();
+const sign = (v) => createHmac("sha256", key()).update(v).digest("base64url");
+
+function sessionCookie(secure) {
+  const exp = Date.now() + SESSION_DAYS * 864e5;
+  const v = `${exp}.${randomBytes(9).toString("base64url")}`;
+  return `cy_admin=${v}.${sign(v)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
+}
+
+function loggedIn(req) {
+  if (!adminEnabled()) return false;
+  const raw = (req.headers.cookie || "").split(";").map((c) => c.trim()).find((c) => c.startsWith("cy_admin="));
+  if (!raw) return false;
+  const parts = raw.slice(9).split(".");
+  if (parts.length !== 3) return false;
+  const v = `${parts[0]}.${parts[1]}`;
+  const a = Buffer.from(parts[2]), b = Buffer.from(sign(v));
+  return a.length === b.length && timingSafeEqual(a, b) && Number(parts[0]) > Date.now();
+}
+
+function samePassword(given) {
+  const a = createHash("sha256").update(String(given || "")).digest();
+  const b = createHash("sha256").update(PASSWORD).digest();
+  return timingSafeEqual(a, b);
+}
+
+// 10 wrong passwords per 15 minutes per address, then a pause.
+const attempts = new Map();
+function clientIp(req) {
+  return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+}
+function blocked(ip) {
+  const a = attempts.get(ip);
+  if (!a || Date.now() - a.first > 15 * 60 * 1000) return false;
+  return a.count >= 10;
+}
+function failed(ip) {
+  const a = attempts.get(ip);
+  if (!a || Date.now() - a.first > 15 * 60 * 1000) attempts.set(ip, { first: Date.now(), count: 1 });
+  else a.count++;
+}
+
+// A form on another site can't post here: the request must come from this site.
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return req.headers["sec-fetch-site"] === "same-origin";
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
+
+async function readJson(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > MAX_BODY) throw new UserError("That's too big to upload. Try a smaller photo.");
+    chunks.push(c);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
+  catch { throw new UserError("Couldn't read that request."); }
+}
+
+// ---------------------------------------------------------------- routes
+const MEDIA_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+// Returns true when it handled the request.
+export async function handlePosts(req, res, url, send) {
+  const json = (status, data, extra = {}) =>
+    send(res, status, JSON.stringify(data), { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra });
+  const path = url.pathname;
+
+  if (path === "/api/posts" && (req.method === "GET" || req.method === "HEAD")) {
+    send(res, 200, JSON.stringify({ posts: await publishedPosts() }), { "Content-Type": "application/json", "Cache-Control": "no-cache" });
+    return true;
+  }
+
+  if (path.startsWith("/media/")) {
+    const name = path.slice(7);
+    const m = /^[a-z0-9]+-[a-f0-9]{12}\.(jpg|png|webp)$/.exec(name);
+    if (!m) return false;
+    try {
+      const body = await readFile(join(MEDIA, name));
+      send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": MEDIA_TYPES[m[1]], "Cache-Control": "public, max-age=31536000, immutable" });
+      return true;
+    } catch { return false; }
+  }
+
+  if (!path.startsWith("/admin/api/")) return false;
+
+  try {
+    if (!adminEnabled()) { json(503, { error: "Posting is turned off. Set ADMIN_PASSWORD in Railway to turn it on." }); return true; }
+    if (req.method !== "GET" && !sameOrigin(req)) { json(403, { error: "Blocked: that request didn't come from this site." }); return true; }
+
+    if (path === "/admin/api/login" && req.method === "POST") {
+      const ip = clientIp(req);
+      if (blocked(ip)) { json(429, { error: "Too many wrong passwords. Wait 15 minutes and try again." }); return true; }
+      const { password } = await readJson(req);
+      if (!samePassword(password)) { failed(ip); json(401, { error: "That password isn't right." }); return true; }
+      attempts.delete(ip);
+      const secure = (req.headers["x-forwarded-proto"] || "") === "https";
+      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure) });
+      return true;
+    }
+
+    if (path === "/admin/api/logout" && req.method === "POST") {
+      json(200, { ok: true }, { "Set-Cookie": "cy_admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" });
+      return true;
+    }
+
+    if (!loggedIn(req)) { json(401, { error: "Signed out. Sign in again." }); return true; }
+
+    if (path === "/admin/api/session") {
+      // Without a mounted volume, Railway wipes posts and photos on every redeploy.
+      const persistent = Boolean(process.env.DATA_DIR) || existsSync("/data");
+      json(200, { ok: true, persistent });
+      return true;
+    }
+
+    if (path === "/admin/api/posts" && req.method === "GET") {
+      const list = await load();
+      json(200, { posts: [...list].sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
+      return true;
+    }
+
+    if (path === "/admin/api/posts" && req.method === "POST") {
+      const input = await readJson(req);
+      const title = String(input.title || "").trim().slice(0, 140);
+      const body = String(input.body || "").replace(/\r\n/g, "\n").trim().slice(0, 20000);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date : new Date().toISOString().slice(0, 10);
+      const yt = youtubeId(input.youtube);
+      if (!title) throw new UserError("Give the post a title.");
+      if (!body && !yt && !input.photo && !input.keepPhoto) throw new UserError("Add some words, a photo or a YouTube video.");
+      if (yt === undefined) throw new UserError("That YouTube link doesn't look right. Copy it from the video's Share button.");
+
+      const list = [...(await load())];
+      const i = input.id ? list.findIndex((p) => p.id === input.id) : -1;
+      const old = i >= 0 ? list[i] : null;
+      if (input.id && !old) throw new UserError("That post was deleted.");
+
+      let photo = old && input.keepPhoto ? old.photo : null;
+      if (input.photo) photo = await savePhoto(input.photo);
+      if (old && old.photo && old.photo !== photo) await removePhoto(old.photo);
+
+      const post = {
+        id: old ? old.id : `${date}-${randomBytes(4).toString("hex")}`,
+        title, date, body,
+        photo, photoAlt: String(input.photoAlt || "").trim().slice(0, 200),
+        youtube: yt,
+        draft: Boolean(input.draft),
+        updated: new Date().toISOString(),
+      };
+      if (old) list[i] = post; else list.push(post);
+      await save(list);
+      json(200, { post });
+      return true;
+    }
+
+    const del = /^\/admin\/api\/posts\/([\w-]{1,40})$/.exec(path);
+    if (del && req.method === "DELETE") {
+      const list = await load();
+      const post = list.find((p) => p.id === del[1]);
+      if (!post) { json(404, { error: "That post is already gone." }); return true; }
+      await save(list.filter((p) => p !== post));
+      await removePhoto(post.photo);
+      json(200, { ok: true });
+      return true;
+    }
+
+    json(404, { error: "Not found" });
+    return true;
+  } catch (err) {
+    if (err instanceof UserError) json(400, { error: err.message });
+    else { console.error("posts error:", err.message); json(500, { error: "Couldn't save. Try again in a minute." }); }
+    return true;
+  }
+}

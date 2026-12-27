@@ -1,0 +1,260 @@
+// CyBlime posting page: sign in, write, edit and delete club stories.
+const $ = (id) => document.getElementById(id);
+const views = ["signin", "posts", "editor"];
+let posts = [];
+let editing = null;      // post being edited, or null for a new one
+let newPhoto = null;     // data URL of a photo picked in this edit
+let keepPhoto = false;   // keep the post's existing photo
+
+function show(view) {
+  views.forEach((v) => ($(v).hidden = v !== view));
+  $("signout").hidden = view === "signin";
+  const h = $(view).querySelector("h1");
+  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  scrollTo(0, 0);
+}
+
+function notice(text, ok = false) {
+  const a = $("alert");
+  a.textContent = text;
+  a.classList.toggle("ok", ok);
+  a.hidden = !text;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: opts.body ? { "Content-Type": "application/json" } : {},
+    credentials: "same-origin",
+  });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401 && path !== "/admin/api/login") { show("signin"); throw new Error(data.error || "Signed out. Sign in again."); }
+  if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+  return data;
+}
+
+const fmt = (d) => {
+  const t = new Date(`${d}T12:00:00`);
+  return isNaN(t) ? d : t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+function ytId(s) {
+  s = String(s || "").trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    const host = u.hostname.replace(/^www\.|^m\./, "");
+    const id = host === "youtu.be" ? u.pathname.slice(1)
+      : u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/) || [])[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? id : null;
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------- list
+function renderList() {
+  const list = $("list");
+  list.replaceChildren();
+  $("empty").hidden = posts.length > 0;
+  for (const p of posts) {
+    const li = document.createElement("li");
+    li.className = "adm-item";
+    const thumb = document.createElement("img");
+    thumb.className = "adm-thumb";
+    thumb.alt = "";
+    const src = p.photo || (p.youtube && `https://i.ytimg.com/vi/${p.youtube}/default.jpg`);
+    if (src) thumb.src = src;
+    const info = document.createElement("div");
+    const h = document.createElement("h2");
+    h.textContent = p.title;
+    const meta = document.createElement("p");
+    meta.className = "adm-meta";
+    const badge = document.createElement("span");
+    badge.className = `adm-badge${p.draft ? " draft" : ""}`;
+    badge.textContent = p.draft ? "Draft" : "Live";
+    meta.append(badge, `${fmt(p.date)}${p.youtube ? " · video" : ""}`);
+    info.append(h, meta);
+
+    const btns = document.createElement("div");
+    btns.className = "adm-btns";
+    if (!p.draft) {
+      const view = document.createElement("a");
+      view.className = "btn btn-line-dark adm-small";
+      view.href = `/story.html?id=${encodeURIComponent(p.id)}`;
+      view.target = "_blank"; view.rel = "noopener";
+      view.textContent = "View";
+      view.setAttribute("aria-label", `View “${p.title}”`);
+      btns.append(view);
+    }
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.className = "btn btn-line-dark adm-small"; edit.textContent = "Edit";
+    edit.setAttribute("aria-label", `Edit “${p.title}”`);
+    edit.addEventListener("click", () => openEditor(p));
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "btn btn-line-dark adm-small"; del.textContent = "Delete";
+    del.setAttribute("aria-label", `Delete “${p.title}”`);
+    del.addEventListener("click", () => remove(p));
+    btns.append(edit, del);
+
+    li.append(thumb, info, btns);
+    list.append(li);
+  }
+}
+
+async function loadPosts() {
+  posts = (await api("/admin/api/posts")).posts || [];
+  renderList();
+}
+
+async function remove(p) {
+  if (!confirm(`Delete “${p.title}”? This can't be undone.`)) return;
+  try {
+    await api(`/admin/api/posts/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+    notice(`Deleted “${p.title}”.`, true);
+    await loadPosts();
+  } catch (e) { notice(e.message); }
+}
+
+// ---------------------------------------------------------------- editor
+function setPhotoPreview(src) {
+  const img = $("photo-preview");
+  img.hidden = !src;
+  if (src) img.src = src; else img.removeAttribute("src");
+  $("photo-remove").hidden = !src;
+  $("alt-label").hidden = $("f-alt").hidden = !src;
+}
+
+function setYtPreview() {
+  const id = ytId($("f-youtube").value);
+  const img = $("yt-preview");
+  img.hidden = !id;
+  if (id) { img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; img.alt = "Video thumbnail"; }
+}
+
+function openEditor(p = null) {
+  editing = p;
+  newPhoto = null;
+  keepPhoto = Boolean(p && p.photo);
+  notice("");
+  $("editor-title").textContent = p ? "Edit post" : "New post";
+  $("f-title").value = p ? p.title : "";
+  $("f-date").value = p ? p.date : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $("f-youtube").value = p && p.youtube ? `https://youtu.be/${p.youtube}` : "";
+  $("f-body").value = p ? p.body : "";
+  $("f-alt").value = p ? p.photoAlt || "" : "";
+  $("f-photo").value = "";
+  $("form-error").textContent = "";
+  $("publish").textContent = p && !p.draft ? "Save changes" : "Publish";
+  setPhotoPreview(p && p.photo);
+  setYtPreview();
+  show("editor");
+}
+
+// Shrink big phone photos before upload. Redrawing also strips location data.
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!bmp) throw new Error("Couldn't open that photo. Try a JPG or PNG.");
+  const max = 2000;
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
+async function save(draft) {
+  $("form-error").textContent = "";
+  const title = $("f-title").value.trim();
+  const yt = $("f-youtube").value.trim();
+  if (!title) { $("form-error").textContent = "Give the post a title."; $("f-title").focus(); return; }
+  if (yt && !ytId(yt)) { $("form-error").textContent = "That YouTube link doesn't look right. Copy it from the video's Share button."; $("f-youtube").focus(); return; }
+  const buttons = [$("publish"), $("draft")];
+  buttons.forEach((b) => (b.disabled = true));
+  const label = $("publish").textContent;
+  if (!draft) $("publish").textContent = "Saving…";
+  try {
+    const { post } = await api("/admin/api/posts", {
+      method: "POST",
+      body: JSON.stringify({
+        id: editing && editing.id,
+        title,
+        date: $("f-date").value,
+        youtube: yt,
+        body: $("f-body").value,
+        photo: newPhoto,
+        keepPhoto: !newPhoto && keepPhoto,
+        photoAlt: $("f-alt").value,
+        draft,
+      }),
+    });
+    await loadPosts();
+    show("posts");
+    notice(draft ? `Saved “${post.title}” as a draft.` : `“${post.title}” is live on the site.`, true);
+  } catch (e) {
+    $("form-error").textContent = e.message;
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+    $("publish").textContent = label;
+  }
+}
+
+// ---------------------------------------------------------------- events
+$("signin-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("signin-error").textContent = "";
+  try {
+    await api("/admin/api/login", { method: "POST", body: JSON.stringify({ password: $("pw").value }) });
+    $("pw").value = "";
+    await start();
+  } catch (err) {
+    $("signin-error").textContent = err.message;
+  }
+});
+
+$("signout").addEventListener("click", async () => {
+  await api("/admin/api/logout", { method: "POST" }).catch(() => {});
+  notice("");
+  show("signin");
+});
+
+$("new").addEventListener("click", () => openEditor());
+$("cancel").addEventListener("click", () => { notice(""); show("posts"); });
+$("draft").addEventListener("click", () => save(true));
+$("form").addEventListener("submit", (e) => { e.preventDefault(); save(false); });
+$("f-youtube").addEventListener("input", setYtPreview);
+
+$("f-photo").addEventListener("change", async () => {
+  const file = $("f-photo").files[0];
+  if (!file) return;
+  $("form-error").textContent = "";
+  try {
+    newPhoto = await shrink(file);
+    setPhotoPreview(newPhoto);
+    $("f-alt").focus();
+  } catch (e) {
+    $("form-error").textContent = e.message;
+  }
+});
+
+$("photo-remove").addEventListener("click", () => {
+  newPhoto = null;
+  keepPhoto = false;
+  $("f-photo").value = "";
+  $("f-alt").value = "";
+  setPhotoPreview(null);
+});
+
+async function start() {
+  try {
+    const s = await api("/admin/api/session");
+    await loadPosts();
+    show("posts");
+    if (!s.persistent) notice("Heads up: this server has no storage volume, so posts and photos will be wiped the next time the site is redeployed. Add a Railway volume mounted at /data to keep them.");
+  } catch (e) {
+    if (!$("signin").hidden || !/Signed out/.test(e.message)) notice(/Signed out/.test(e.message) ? "" : e.message);
+    show("signin");
+  }
+}
+
+start();
