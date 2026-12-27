@@ -171,6 +171,7 @@ async function save(draft) {
   const title = $("f-title").value.trim();
   const yt = $("f-youtube").value.trim();
   if (!title) { $("form-error").textContent = "Give the post a title."; $("f-title").focus(); return; }
+  if ((newPhoto || keepPhoto) && !$("f-alt").value.trim()) { $("form-error").textContent = "Describe the photo for people who can't see it."; $("f-alt").focus(); return; }
   if (yt && !ytId(yt)) { $("form-error").textContent = "That YouTube link doesn't look right. Copy it from the video's Share button."; $("f-youtube").focus(); return; }
   const buttons = [$("publish"), $("draft")];
   buttons.forEach((b) => (b.disabled = true));
