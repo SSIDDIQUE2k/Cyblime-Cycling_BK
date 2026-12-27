@@ -410,6 +410,14 @@ function shuffleElfsight(box) {
       return li;
     }));
     more.hidden = !more.children.length;
+  } else {
+    $("next-ride-when").textContent = "Coming soon";
+    $("next-ride-title").textContent = "The next ride is posted on Strava a few days ahead.";
+    $("next-ride-where").hidden = true;
+    $("next-ride").href = "https://www.strava.com/clubs/762372";
+    $("next-ride").target = "_blank";
+    $("next-ride-go").textContent = "See the schedule on Strava";
+    $("next-ride").hidden = false;
   }
   posts = posts.filter((p) => !p.rideAt || local(p.rideAt).getTime() > now.getTime() - 2 * 3600e3 || p.body || p.photo || p.youtube);
   if (!posts.length) return;
