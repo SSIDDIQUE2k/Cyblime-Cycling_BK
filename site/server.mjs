@@ -141,4 +141,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`cyblime site on :${PORT}`));
+server.listen(PORT, () => {
+  console.log(`cyblime site on :${PORT}`);
+  getRides().catch(() => {});
+});

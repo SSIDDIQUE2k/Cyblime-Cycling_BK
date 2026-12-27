@@ -68,20 +68,27 @@ export function pickRides(events, now = Date.now()) {
     });
 }
 
-let cache = { at: 0, rides: [] };
-export async function getRides() {
-  if (!FEED) return [];
-  if (Date.now() - cache.at < TTL) return cache.rides;
+let cache = { at: 0, rides: [], loaded: false };
+let pending = null;
+
+async function refresh() {
   try {
-    const ctl = AbortSignal.timeout(10000);
-    const r = await fetch(FEED, { signal: ctl, redirect: "follow", headers: { Accept: "text/calendar" } });
+    const r = await fetch(FEED, { signal: AbortSignal.timeout(10000), redirect: "follow", headers: { Accept: "text/calendar" } });
     if (!r.ok) throw new Error(`feed ${r.status}`);
     const text = await r.text();
     if (text.length > 2e6) throw new Error("feed too big");
-    cache = { at: Date.now(), rides: pickRides(parseIcs(text)) };
+    cache = { at: Date.now(), rides: pickRides(parseIcs(text)), loaded: true };
   } catch (e) {
     console.error("rides feed failed:", e.message);
-    cache = { at: Date.now() - TTL + 5 * 60e3, rides: cache.rides };
+    cache = { ...cache, at: Date.now() - TTL + 5 * 60e3 };
+  } finally {
+    pending = null;
   }
+}
+
+export async function getRides() {
+  if (!FEED) return [];
+  if (Date.now() - cache.at >= TTL && !pending) pending = refresh();
+  if (!cache.loaded && pending) await Promise.race([pending, new Promise((r) => setTimeout(r, 2500))]);
   return cache.rides;
 }
