@@ -6,14 +6,49 @@
   <title>Page not found · CyBlime Cycling Club</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/img/favicon.png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main id="main" class="how lost">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="CyBlime Cycling Club home">
+      <img src="/img/logo.webp" alt="" width="56" height="56">
+      <span>CyBlime Cycling Club</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" hidden>
+      <span class="menu-bars" aria-hidden="true"></span>
+      <span class="menu-label">Menu</span>
+    </button>
+    <nav aria-label="Main" id="main-nav">
+      <a href="/#ride">Ride with us</a>
+      <a href="/#pulse">The club</a>
+      <a href="/#stories">Stories</a>
+      <a href="/#photos">Photos</a>
+      <a href="/#how">How we ride</a>
+    </nav>
+    <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+  </header>
+  <script src="/menu.js"></script>
+
+  <main id="main" tabindex="-1" class="how lost">
     <h1>Wrong turn</h1>
     <p class="lost-note">This page isn't on the route. Head back to the start and we'll ride from there.</p>
     <p><a class="btn btn-orange" href="/">Back to the home page</a></p>
   </main>
+  <footer class="foot">
+    <img src="/img/logo.webp" alt="CyBlime Cycling Club" width="120" height="120" loading="lazy">
+    <div>
+      <p>CyBlime Cycling Club, Brooklyn, New York</p>
+      <p class="links">
+        <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
+        <a href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">Instagram: @brooklyncyblimecycling</a>
+        <a href="/privacy">Privacy</a>
+      </p>
+    </div>
+  </footer>
 </body>
 </html>

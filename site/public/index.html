@@ -16,19 +16,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#2a2e33">
   <link rel="icon" href="/img/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Bungee&display=swap">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
-  <script src="/menu.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="top">
     <a class="brand" href="/" aria-label="CyBlime Cycling Club home">
-      <img src="/img/logo.png" alt="" width="56" height="56">
+      <img src="/img/logo.webp" alt="" width="56" height="56">
       <span>CyBlime Cycling Club</span>
     </a>
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" hidden>
@@ -36,7 +35,6 @@
       <span class="menu-label">Menu</span>
     </button>
     <nav aria-label="Main" id="main-nav">
-      <a href="#card" id="nav-card" hidden>Your ride card</a>
       <a href="#ride">Ride with us</a>
       <a href="#pulse">The club</a>
       <a href="#stories" id="nav-stories" hidden>Stories</a>
@@ -53,12 +51,13 @@
       </svg>
     </div>
   </header>
+  <script src="/menu.js"></script>
 
-  <main id="main">
-    <aside class="news" id="news" aria-label="Newest club story" hidden>
-      <a class="news-link" id="news-link" href="/#stories">
+  <main id="main" tabindex="-1">
+    <aside class="news" id="news" aria-label="Newest club story" data-story="<!--NEWS_ID-->" hidden>
+      <a class="news-link" id="news-link" href="<!--NEWS_HREF-->">
         <span class="news-tag">New story</span>
-        <span class="news-title" id="news-title"></span>
+        <span class="news-title" id="news-title"><!--NEWS_TITLE--></span>
         <span class="news-read">Read it</span>
       </a>
       <button class="news-close" id="news-close" type="button" aria-label="Hide this notice">×</button>
@@ -68,17 +67,9 @@
       <div class="hero-copy">
         <h1 id="hero-title">Ride<br>Brooklyn<br>with us</h1>
         <p>CyBlime is a Brooklyn cycling club for every kind of rider: first group ride, hundredth century, or somewhere in between. We roll out together and nobody gets dropped.</p>
-        <a class="next-ride" id="next-ride" href="https://www.strava.com/clubs/762372" rel="noopener" hidden>
-          <span class="next-ride-tag">Next ride</span>
-          <span class="next-ride-when" id="next-ride-when"></span>
-          <span class="next-ride-title" id="next-ride-title"></span>
-          <span class="next-ride-where" id="next-ride-where"></span>
-          <span class="next-ride-go" id="next-ride-go">RSVP on Strava</span>
-        </a>
-        <ul class="more-rides" id="more-rides" aria-label="Later rides" hidden></ul>
+<!--NEXT_RIDE-->
         <div class="hero-actions">
           <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join the club on Strava</a>
-          <a class="btn btn-line" href="#pulse">See this week's rides</a>
         </div>
       </div>
 
@@ -137,13 +128,13 @@
     <section class="stories" id="stories" aria-labelledby="stories-title" hidden>
       <h2 id="stories-title">Club stories</h2>
       <p class="stories-lead">Ride recaps, videos and news from the club.</p>
-      <ul class="story-list" id="story-list"></ul>
+      <ul class="story-list" id="story-list"><!--STORIES--></ul>
       <button class="btn btn-line-dark" id="stories-more" type="button" hidden>Show older stories</button>
     </section>
 
     <section class="ride" id="ride" aria-labelledby="ride-title">
       <h2 id="ride-title">Ride with us</h2>
-      <p class="ride-lead">Ride times and meeting spots change from week to week, so we post them in the club on Strava.</p>
+      <p class="ride-lead">Ride times and meeting spots change from week to week. The next one is at the top of this page, and every ride is posted in the club on Strava.</p>
       <ol class="ride-steps">
         <li>
           <h3>Join the club on Strava</h3>
@@ -176,45 +167,15 @@
     <section class="pulse" id="pulse" aria-labelledby="pulse-title">
       <div class="pulse-head">
         <h2 id="pulse-title">The club on Strava</h2>
-        <p class="pulse-count" id="pulse-count">Every ride our members log goes to the club on Strava. That's where you'll see who's riding, the weekly leaderboard and the next group ride.</p>
+        <p class="pulse-count" id="pulse-count">Every ride our members log goes to the club on Strava. That's where you'll see who's riding, the weekly leaderboard and every group ride on the calendar.</p>
       </div>
       <ul class="tiles">
         <li><a class="tile" href="https://www.strava.com/clubs/762372/recent_activity" rel="noopener"><span class="tile-k">This week</span><span class="tile-t">See who's been riding</span></a></li>
         <li><a class="tile" href="https://www.strava.com/clubs/762372/leaderboard" rel="noopener"><span class="tile-k">Leaderboard</span><span class="tile-t">Miles, time and longest ride</span></a></li>
-        <li><a class="tile" href="https://www.strava.com/clubs/762372" rel="noopener"><span class="tile-k">Join the club</span><span class="tile-t">Free, takes a minute</span></a></li>
+        <li><a class="tile" href="https://www.strava.com/clubs/762372/group_events" rel="noopener"><span class="tile-k">Group rides</span><span class="tile-t">Every ride on the calendar</span></a></li>
       </ul>
     </section>
 
-    <section class="cardsec" id="card" aria-labelledby="card-title" hidden>
-      <div class="card-copy">
-        <h2 id="card-title">Your ride card</h2>
-        <p>Connect Strava and we'll print your year on a race bib: miles, climbing, longest ride. It's built in your browser and only you can see it. We don't save your stats or your Strava login.</p>
-        <p class="card-msg" id="card-msg" role="status"></p>
-        <div class="card-actions">
-          <a class="btn btn-strava" id="connect" href="/auth/strava">Connect with Strava</a>
-          <button class="btn btn-line-dark" id="clear" type="button" hidden>Clear my card</button>
-        </div>
-      </div>
-
-      <article class="bib" id="bib" aria-label="Ride card">
-        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
-        <header class="bib-top">
-          <img src="/img/logo.png" alt="" width="64" height="64">
-          <p><span id="bib-year">2026</span> Brooklyn</p>
-        </header>
-        <p class="bib-number" id="bib-number">???</p>
-        <p class="bib-unit" id="bib-unit">miles this year</p>
-        <p class="bib-name" id="bib-name">Your name here</p>
-        <dl class="bib-stats">
-          <div><dt>Rides</dt><dd id="s-rides">–</dd></div>
-          <div><dt>Climbing</dt><dd id="s-climb">–</dd></div>
-          <div><dt>Hours</dt><dd id="s-hours">–</dd></div>
-          <div><dt>Longest ride</dt><dd id="s-long">–</dd></div>
-          <div><dt>Biggest climb</dt><dd id="s-big">–</dd></div>
-          <div><dt>All-time miles</dt><dd id="s-all">–</dd></div>
-        </dl>
-      </article>
-    </section>
 
 
     <section class="gram" id="photos" aria-labelledby="gram-title" hidden>
@@ -246,12 +207,13 @@
   </main>
 
   <footer class="foot">
-    <img src="/img/logo.png" alt="CyBlime Cycling Club" width="120" height="120">
+    <img src="/img/logo.webp" alt="CyBlime Cycling Club" width="120" height="120" loading="lazy">
     <div>
       <p>CyBlime Cycling Club, Brooklyn, New York</p>
       <p class="links">
         <a href="https://www.strava.com/clubs/762372" rel="noopener">Strava club</a>
         <a href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">Instagram: @brooklyncyblimecycling</a>
+        <a href="/privacy">Privacy</a>
       </p>
     </div>
   </footer>

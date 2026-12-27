@@ -160,3 +160,40 @@ test("a ride needs a real date and time", async () => {
   assert.equal(post.rideAt, "2027-01-03T08:00");
   assert.equal(post.rideWhere, "Grand Army Plaza");
 });
+
+test("pages are rendered on the server with escaped content", async () => {
+  const res = await send("/admin/api/posts", { method: "POST", body: { title: `<script>alert(1)</script> "quoted"`, body: "Hello <b>there</b>\n\nhttps://example.com/route" } });
+  assert.equal(res.status, 200);
+  const { post } = await res.json();
+  const home = await (await fetch(BASE + "/")).text();
+  assert.ok(home.includes("&lt;script&gt;alert(1)&lt;/script&gt; &quot;quoted&quot;"));
+  assert.ok(!home.includes("<script>alert(1)"));
+  assert.ok(!home.includes("<!--"), "no template markers left");
+  assert.match(home, /class="next-ride"/);
+  const story = await fetch(`${BASE}/stories/${post.id}`);
+  assert.equal(story.status, 200);
+  const html = await story.text();
+  assert.ok(html.includes(`<link rel="canonical" href="${BASE}/stories/${post.id}">`));
+  assert.ok(html.includes("Hello &lt;b&gt;there&lt;/b&gt;"));
+  assert.ok(html.includes('<a href="https://example.com/route" rel="noopener">example.com/route</a>'));
+  assert.ok(!html.includes("<!--"));
+});
+
+test("old story links redirect, missing stories are real 404s, sitemap lists stories", async () => {
+  const old = await fetch(`${BASE}/story.html?id=abc`, { redirect: "manual" });
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get("location"), "/stories/abc");
+  assert.equal((await fetch(`${BASE}/stories/does-not-exist`)).status, 404);
+  const map = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  assert.match(map, /<urlset/);
+  assert.match(map, /\/stories\//);
+  assert.match(await (await fetch(`${BASE}/robots.txt`)).text(), /Sitemap: /);
+});
+
+test("the same post sent twice in a row is saved once", async () => {
+  const body = { title: "Twin check", body: "same" };
+  const a = await (await send("/admin/api/posts", { method: "POST", body })).json();
+  const b = await (await send("/admin/api/posts", { method: "POST", body })).json();
+  assert.equal(a.post.id, b.post.id);
+  assert.equal(saved().filter((p) => p.title === "Twin check").length, 1);
+});

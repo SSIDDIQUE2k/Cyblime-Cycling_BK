@@ -259,6 +259,10 @@ export async function handlePosts(req, res, url, send) {
       const i = input.id ? list.findIndex((p) => p.id === input.id) : -1;
       const old = i >= 0 ? list[i] : null;
       if (input.id && !old) throw new UserError("That post was deleted.");
+      if (!old) {
+        const twin = list.find((p) => p.title === title && (p.body || "") === body && Date.now() - Date.parse(p.updated || 0) < 60e3);
+        if (twin) { json(200, { post: twin }); return true; }
+      }
 
       const photoAlt = String(input.photoAlt || "").trim().slice(0, 200);
       if ((input.photo || (old && input.keepPhoto && old.photo)) && !photoAlt) throw new UserError("Describe the photo for people who can't see it.");
