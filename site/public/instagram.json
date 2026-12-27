@@ -1,4 +1,5 @@
 {
-  "_help": "Paste links to club Instagram posts or reels, newest first. Up to 6 show on the site.",
+  "_help": "Photos update by themselves from the club's Instagram through a free Behold.so JSON feed. Paste the feed URL (https://feeds.behold.so/...) into beholdFeed. Until then, any post links in posts are shown as Instagram embeds instead.",
+  "beholdFeed": "",
   "posts": []
 }

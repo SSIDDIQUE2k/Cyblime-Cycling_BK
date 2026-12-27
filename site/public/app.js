@@ -303,7 +303,30 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 (async function gram() {
   const box = $("gram-posts");
   if (!box) return;
+  const show = () => { box.hidden = false; $("photos").hidden = false; $("nav-photos").hidden = false; };
   try {
+    // 1) Automatic: latest club posts from the server (Behold feed, refreshed daily)
+    const live = await fetch("/api/instagram").then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
+    if (live.posts && live.posts.length) {
+      box.classList.add("gram-grid");
+      for (const p of live.posts) {
+        const a = document.createElement("a");
+        a.className = "gram-tile";
+        a.href = p.url;
+        a.rel = "noopener";
+        const img = document.createElement("img");
+        img.src = p.img;
+        img.alt = p.alt;
+        img.loading = "lazy";
+        img.decoding = "async";
+        a.append(img);
+        if (p.video) { const tag = document.createElement("span"); tag.className = "gram-play"; tag.textContent = "Video"; a.append(tag); }
+        box.append(a);
+      }
+      show();
+      return;
+    }
+    // 2) Fallback: hand-picked post links as official embeds
     const res = await fetch("/instagram.json", { cache: "no-cache" });
     if (!res.ok) return;
     const { posts = [] } = await res.json();
@@ -320,8 +343,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       f.className = kind === "p" ? "gram-post" : "gram-post gram-reel";
       box.append(f);
     }
-    box.hidden = false;
-    $("photos").hidden = false;
-    $("nav-photos").hidden = false;
+    show();
   } catch { /* section stays hidden */ }
 })();
