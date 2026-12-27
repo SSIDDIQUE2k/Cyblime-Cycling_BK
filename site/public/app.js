@@ -214,7 +214,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 })();
 
 /* ------------------------------------------------------------------
-   Club pulse: club-level facts + Strava's own widgets.
+   Club pulse: club-level facts when Strava API access is set up.
 ------------------------------------------------------------------ */
 (async function clubPulse() {
   try {
@@ -230,13 +230,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       count.append(n, ` riders are in the club on Strava. Here's what they've been up to.`);
     }
 
-    if (club.widget) {
-      const base = `https://www.strava.com/clubs/${encodeURIComponent(club.club_id)}/latest-rides/${club.widget}`;
-      $("w-summary").src = `${base}?show_rides=false`;
-      $("w-rides").src = `${base}?show_rides=true`;
-      $("widgets").hidden = false;
-      $("pulse-empty").hidden = true;
-    }
 
     // The ride card stays hidden until Strava sign-in is switched on (RIDE_CARD=on).
     if (club.connect) {

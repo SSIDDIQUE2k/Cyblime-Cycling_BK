@@ -140,18 +140,14 @@
     <!-- CLUB PULSE: live club data from Strava -->
     <section class="pulse" id="pulse" aria-labelledby="pulse-title">
       <div class="pulse-head">
-        <h2 id="pulse-title">The club, live from Strava</h2>
-        <p class="pulse-count" id="pulse-count">Every ride our members log shows up in the club on Strava.</p>
+        <h2 id="pulse-title">The club on Strava</h2>
+        <p class="pulse-count" id="pulse-count">Every ride our members log goes to the club on Strava. That's where you'll see who's riding, the weekly leaderboard and the next group ride.</p>
       </div>
-      <div class="widgets" id="widgets" hidden>
-        <iframe id="w-summary" title="CyBlime club weekly summary on Strava" loading="lazy" height="160" scrolling="no"></iframe>
-        <iframe id="w-rides" title="Latest CyBlime club rides on Strava" loading="lazy" height="454" scrolling="no"></iframe>
-      </div>
-      <div class="pulse-empty" id="pulse-empty">
-        <p>Want to see who's riding this week? It's all on the club page.</p>
-        <a class="btn btn-dark" href="https://www.strava.com/clubs/762372" rel="noopener">See this week's rides on Strava</a>
-      </div>
-      <p class="powered">Club data powered by Strava</p>
+      <ul class="tiles">
+        <li><a class="tile" href="https://www.strava.com/clubs/762372/recent_activity" rel="noopener"><span class="tile-k">This week</span><span class="tile-t">See who's been riding</span></a></li>
+        <li><a class="tile" href="https://www.strava.com/clubs/762372/leaderboard" rel="noopener"><span class="tile-k">Leaderboard</span><span class="tile-t">Miles, time and longest ride</span></a></li>
+        <li><a class="tile" href="https://www.strava.com/clubs/762372" rel="noopener"><span class="tile-k">Join the club</span><span class="tile-t">Free, takes a minute</span></a></li>
+      </ul>
     </section>
 
     <!-- YOUR RIDE CARD: personal stats, shown only to that rider -->
