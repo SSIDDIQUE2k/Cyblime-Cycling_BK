@@ -38,6 +38,7 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".png": "image/png",
   ".txt": "text/plain; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".webmanifest": "application/manifest+json",
@@ -50,15 +51,61 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "Content-Security-Policy": [
     "default-src 'self'",
-    "img-src 'self' data: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
-    "frame-src https://www.strava.com",
-    "script-src 'self'",
-    "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
+    // Elfsight's Instagram widget loads its own script, styles, images and data.
+    "img-src 'self' data: blob: https://*.cloudfront.net https://*.strava.com https://dgalywyr863hv.cloudfront.net https://behold.pictures https://*.behold.pictures https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsight.com https://*.elfsightcdn.com https://elfsightcdn.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
+    "font-src https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
+    "frame-src https://www.strava.com https://www.instagram.com https://*.elfsight.com",
+    "media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://*.elfsightcdn.com",
+    "script-src 'self' https://elfsightcdn.com https://*.elfsightcdn.com https://static.elfsight.com https://*.elfsight.com",
+    "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://*.elfsight.com https://elfsightcdn.com https://*.elfsightcdn.com",
     "frame-ancestors 'none'",
   ].join("; "),
 };
+
+// ---------------------------------------------------------------- Instagram
+// The club's latest posts come from a free Behold.so JSON feed (Behold keeps the
+// Instagram connection alive). Put the feed URL in public/instagram.json as
+// "beholdFeed", or set BEHOLD_FEED. Fetched at most once a day, so the free plan's
+// monthly view limit is never reached however many people visit.
+let gramCache = { at: 0, feed: "", posts: [] };
+
+async function beholdFeedUrl() {
+  if (process.env.BEHOLD_FEED) return process.env.BEHOLD_FEED.trim();
+  try {
+    const cfg = JSON.parse(await readFile(join(ROOT, "instagram.json"), "utf8"));
+    return String(cfg.beholdFeed || "").trim();
+  } catch { return ""; }
+}
+
+async function getInstagram() {
+  const feed = await beholdFeedUrl();
+  if (!/^https:\/\/feeds\.behold\.so\/[A-Za-z0-9_-]+$/.test(feed)) return [];
+  const fresh = gramCache.feed === feed && Date.now() - gramCache.at < 24 * 60 * 60 * 1000;
+  if (fresh) return gramCache.posts;
+  try {
+    const res = await fetch(feed, { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`behold ${res.status}`);
+    const data = await res.json();
+    const posts = (data.posts || []).slice(0, 6).map((p) => {
+      const size = (p.sizes && (p.sizes.medium || p.sizes.small)) || {};
+      return {
+        url: String(p.permalink || ""),
+        img: String(size.mediaUrl || p.thumbnailUrl || p.mediaUrl || ""),
+        alt: String(p.altText || (p.prunedCaption || p.caption || "").split("\n")[0] || "CyBlime Cycling Club on Instagram").slice(0, 140),
+        video: p.mediaType === "VIDEO",
+        date: String(p.timestamp || ""),
+      };
+    }).filter((p) => /^https:\/\/www\.instagram\.com\//.test(p.url) && /^https:\/\/([a-z0-9-]+\.)?behold\.pictures\//.test(p.img));
+    gramCache = { at: Date.now(), feed, posts };
+    return posts;
+  } catch (err) {
+    console.error("instagram feed failed:", err.message);
+    // keep showing the last good posts; try again in an hour
+    gramCache = { at: Date.now() - 23 * 60 * 60 * 1000, feed, posts: gramCache.feed === feed ? gramCache.posts : [] };
+    return gramCache.posts;
+  }
+}
 
 // ---------------------------------------------------------------- Strava
 let token = { access: "", expires: 0, refresh: process.env.STRAVA_REFRESH_TOKEN || "" };
@@ -187,6 +234,11 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     if (url.pathname === "/healthz") return send(res, 200, "ok");
+
+    if (url.pathname === "/api/instagram") {
+      const posts = await getInstagram();
+      return send(res, 200, JSON.stringify({ posts }), { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" });
+    }
 
     if (url.pathname === "/api/club") {
       const data = await getClub();

@@ -30,8 +30,56 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let moved = false;
   let raf = null;
 
+  // Lap timing: the clock starts on the first push of each lap.
+  const lapNoEl = $("lap-no");
+  const lapTimeEl = $("lap-time");
+  const bestEl = $("best-time");
+  const shareBtn = $("share-lap");
+  const flag = $("flag");
+  const store = {
+    get() { try { return Number(localStorage.getItem("cy_best_lap")) || 0; } catch { return 0; } },
+    set(v) { try { localStorage.setItem("cy_best_lap", String(v)); } catch { /* private mode */ } },
+  };
+  let best = store.get();
+  let lapStart = 0;       // ms timestamp when the current lap started; 0 = not started
+  let lastLap = 0;        // seconds
+  let tick = null;
+  const fmt = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`;
+  };
+  if (best) bestEl.textContent = fmt(best);
+  function showTime() { if (lapStart) lapTimeEl.textContent = fmt((performance.now() - lapStart) / 1000); }
+  function startClock() {
+    if (lapStart) return;
+    lapStart = performance.now();
+    if (!tick) tick = setInterval(() => {
+      showTime();
+      // Stop the clock if the rider walks away mid-lap for a while.
+      if (!dragging && !spaceHeld && velocity < 0.2 && performance.now() - lastPush > 8000) resetLap();
+    }, 100);
+  }
+  let lastPush = 0;
+  function resetLap() {
+    lapStart = 0;
+    clearInterval(tick); tick = null;
+    lapTimeEl.textContent = "0:00.0";
+  }
+  function finishLap() {
+    lastLap = (performance.now() - lapStart) / 1000;
+    const pb = !best || lastLap < best;
+    if (pb) { best = lastLap; store.set(best); bestEl.textContent = fmt(best); }
+    lapTimeEl.textContent = fmt(lastLap);
+    lapStart = performance.now();          // next lap starts straight away
+    lapNoEl.textContent = String(laps + 1);
+    shareBtn.hidden = false;
+    if (!reduceMotion) { flag.classList.remove("go"); void flag.offsetWidth; flag.classList.add("go"); }
+    return pb;
+  }
+
   const notes = [
-    "Spin the crank to ride a lap",
+    "Spin the crank to race a lap of the park",
     "Rolling. Keep pedaling",
     "Halfway round the park",
     "Almost back to the start",
@@ -48,9 +96,10 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const newLaps = Math.floor(miles / LAP_MI);
     if (newLaps > laps) {
       laps = newLaps;
-      note.textContent = laps === 1
-        ? "Lap done. The real loop is 3.35 miles, come ride it with us"
-        : `${laps} laps. You'd fit right in`;
+      const pb = finishLap();
+      note.textContent = pb
+        ? `New best lap: ${fmt(lastLap)}. The real loop is 3.35 miles, come ride it with us`
+        : `Lap ${laps} in ${fmt(lastLap)}. Your best is ${fmt(best)}`;
     } else if (laps === 0 && miles > 0) {
       note.textContent = notes[Math.min(3, 1 + Math.floor(lapFrac * 3))];
     }
@@ -58,6 +107,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function advance(deg) {
     if (deg <= 0) return;
+    lastPush = performance.now();
+    startClock();
     angle = (angle + deg) % 360;
     miles += (deg / 360) * MI_PER_TURN;
     draw();
@@ -119,11 +170,51 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Plain click/tap with no drag still moves you a bit.
   crank.addEventListener("click", (e) => { if (e.detail > 0 && !moved) advance(60); });
 
+  // Share card: a square image of the last lap, shared or downloaded.
+  shareBtn.addEventListener("click", async () => {
+    const c = document.createElement("canvas");
+    c.width = 1080; c.height = 1080;
+    const g = c.getContext("2d");
+    try { await document.fonts.ready; } catch { /* fonts optional */ }
+    g.fillStyle = "#2a2e33"; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = "#f5c518";
+    for (let y = 40; y < 1080; y += 70) g.fillRect(1000, y, 10, 38);   // bike-lane stripe
+    const logo = new Image();
+    logo.src = "/img/logo.png";
+    try { await logo.decode(); g.drawImage(logo, 80, 80, 160, 160); } catch { /* skip logo */ }
+    g.textBaseline = "top";
+    g.fillStyle = "#f7f7f2"; g.font = "64px Bungee, 'Arial Black', sans-serif";
+    g.fillText("I RODE A LAP", 80, 330);
+    g.fillText("OF PROSPECT PARK", 80, 410);
+    g.fillStyle = "#f5c518"; g.font = "180px Bungee, 'Arial Black', sans-serif";
+    g.fillText(fmt(lastLap), 80, 520);
+    g.fillStyle = "#dfe1dc"; g.font = "600 40px Archivo, Arial, sans-serif";
+    g.fillText(`Best: ${fmt(best)}  ·  3.35 mi loop`, 80, 740);
+    g.fillStyle = "#f2642d"; g.font = "48px Bungee, 'Arial Black', sans-serif";
+    g.fillText("RIDE THE REAL ONE", 80, 860);
+    g.fillStyle = "#f7f7f2"; g.font = "600 36px Archivo, Arial, sans-serif";
+    g.fillText("CyBlime Cycling Club · Brooklyn", 80, 930);
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    if (!blob) return;
+    const file = new File([blob], "cyblime-lap.png", { type: "image/png" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My CyBlime lap", text: `I rode a Prospect Park lap in ${fmt(lastLap)}. Ride the real one with CyBlime Cycling Club.` });
+        return;
+      }
+    } catch (err) { if (err && err.name === "AbortError") return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cyblime-lap.png";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
   draw();
 })();
 
 /* ------------------------------------------------------------------
-   Club pulse: club-level facts + Strava's own widgets.
+   Club pulse: club-level facts when Strava API access is set up.
 ------------------------------------------------------------------ */
 (async function clubPulse() {
   try {
@@ -139,13 +230,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       count.append(n, ` riders are in the club on Strava. Here's what they've been up to.`);
     }
 
-    if (club.widget) {
-      const base = `https://www.strava.com/clubs/${encodeURIComponent(club.club_id)}/latest-rides/${club.widget}`;
-      $("w-summary").src = `${base}?show_rides=false`;
-      $("w-rides").src = `${base}?show_rides=true`;
-      $("widgets").hidden = false;
-      $("pulse-empty").hidden = true;
-    }
 
     // The ride card stays hidden until Strava sign-in is switched on (RIDE_CARD=on).
     if (club.connect) {
@@ -211,3 +295,109 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     location.reload();
   });
 })();
+
+/* ------------------------------------------------------------------
+   Instagram: official post embeds for the links in /instagram.json.
+   No Instagram login, keys or scripts; edit the JSON file to change them.
+------------------------------------------------------------------ */
+(async function gram() {
+  const box = $("gram-posts");
+  if (!box) return;
+  const show = () => { box.hidden = false; $("photos").hidden = false; $("nav-photos").hidden = false; };
+  try {
+    const cfg = await fetch("/instagram.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+
+    // 1) Elfsight Instagram Feed widget, styled in Elfsight's editor
+    const elf = String(cfg.elfsightWidget || "").trim().replace(/^elfsight-app-/, "");
+    if (/^[a-f0-9-]{20,}$/i.test(elf)) {
+      const holder = document.createElement("div");
+      holder.className = `elfsight-app-${elf}`;
+      holder.setAttribute("data-elfsight-app-lazy", "");
+      box.classList.add("gram-elfsight");
+      box.append(holder);
+      const sc = document.createElement("script");
+      sc.src = "https://elfsightcdn.com/platform.js";
+      sc.async = true;
+      document.head.append(sc);
+      show();
+      shuffleElfsight(box);
+      return;
+    }
+
+    // 2) Automatic: latest club posts from the server (Behold feed, refreshed daily)
+    const live = await fetch("/api/instagram").then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
+    if (live.posts && live.posts.length) {
+      box.classList.add("gram-grid");
+      for (const p of live.posts) {
+        const a = document.createElement("a");
+        a.className = "gram-tile";
+        a.href = p.url;
+        a.rel = "noopener";
+        const img = document.createElement("img");
+        img.src = p.img;
+        img.alt = p.alt;
+        img.loading = "lazy";
+        img.decoding = "async";
+        a.append(img);
+        if (p.video) { const tag = document.createElement("span"); tag.className = "gram-play"; tag.textContent = "Video"; a.append(tag); }
+        box.append(a);
+      }
+      show();
+      return;
+    }
+    // 3) Fallback: hand-picked post links as official embeds
+    const posts = Array.isArray(cfg.posts) ? cfg.posts : [];
+    const ids = posts
+      .map((u) => String(u).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/))
+      .filter(Boolean)
+      .slice(0, 6);
+    if (!ids.length) return;
+    for (const [, kind, code] of ids) {
+      const f = document.createElement("iframe");
+      f.src = `https://www.instagram.com/${kind}/${encodeURIComponent(code)}/embed/`;
+      f.title = "CyBlime Cycling Club post on Instagram";
+      f.loading = "lazy";
+      f.className = kind === "p" ? "gram-post" : "gram-post gram-reel";
+      box.append(f);
+    }
+    show();
+  } catch { /* section stays hidden */ }
+})();
+
+// Show the Elfsight posts in a random order on each visit. The widget draws
+// inside an open shadow root; posts are moved within their own grid so the
+// keyboard order matches what people see. Posts added by "See More Posts"
+// are shuffled among themselves and stay after the first batch.
+function shuffleElfsight(box) {
+  const POST = '[class*="Post__PostRoot"]';
+  // The widget may redraw and put some posts back; the observer restores ours.
+  const wanted = [];
+  let busy = false;
+  const mix = (grid) => {
+    if (busy) return;
+    const posts = [...grid.children].filter((c) => c.matches(POST));
+    const fresh = posts.filter((c) => !wanted.includes(c));
+    for (let i = fresh.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+    }
+    wanted.push(...fresh);
+    for (let i = wanted.length - 1; i >= 0; i--) if (!wanted[i].isConnected) wanted.splice(i, 1);
+    const now = [...grid.children].filter((c) => c.matches(POST));
+    if (now.every((c, i) => c === wanted[i])) return;
+    busy = true;
+    wanted.forEach((c) => grid.append(c));
+    busy = false;
+  };
+  let tries = 0;
+  const find = setInterval(() => {
+    tries++;
+    const host = [...box.querySelectorAll("*")].find((e) => e.shadowRoot);
+    const first = host && host.shadowRoot.querySelector(POST);
+    if (!first) { if (tries > 60) clearInterval(find); return; }
+    clearInterval(find);
+    const grid = first.parentElement;
+    mix(grid);
+    new MutationObserver(() => mix(grid)).observe(grid, { childList: true });
+  }, 500);
+}

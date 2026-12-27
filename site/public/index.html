@@ -31,12 +31,13 @@
       <span>CyBlime Cycling Club</span>
     </a>
     <nav aria-label="Main">
-      <a href="#pulse">The club</a>
       <a href="#card" id="nav-card" hidden>Your ride card</a>
       <a href="#ride">Ride with us</a>
+      <a href="#pulse">The club</a>
+      <a href="#photos" id="nav-photos" hidden>Photos</a>
       <a href="#how">How we ride</a>
-      <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
     </nav>
+    <a class="nav-join" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
   </header>
 
   <main id="main">
@@ -91,30 +92,62 @@
             </svg>
             <span class="sr">Pedal</span>
           </button>
-          <div class="odo" aria-live="polite">
+          <div class="odo">
             <p class="odo-miles"><span id="miles">0.00</span> mi</p>
-            <p class="odo-note" id="odo-note">Spin the crank to ride a lap</p>
+            <p class="odo-timer"><span>Lap <b id="lap-no">1</b></span> <span id="lap-time">0:00.0</span> <span class="odo-best">Best <b id="best-time">none yet</b></span></p>
+            <p class="odo-note" id="odo-note" aria-live="polite">Spin the crank to race a lap of the park</p>
+            <button class="btn btn-small" id="share-lap" type="button" hidden>Share my lap</button>
           </div>
+          <div class="flag" id="flag" aria-hidden="true"></div>
         </div>
-        <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles.</figcaption>
+        <figcaption id="loop-cap" class="sr">Drag the crank in a circle, or focus it and hold the space bar, to ride around the loop. One lap is 3.35 miles. Each lap is timed, and your best time is saved on this device.</figcaption>
       </figure>
+    </section>
+
+    <!-- RIDE WITH US -->
+    <section class="ride" id="ride" aria-labelledby="ride-title">
+      <h2 id="ride-title">Ride with us</h2>
+      <p class="ride-lead">Ride times and meeting spots change from week to week, so we post them in the club on Strava.</p>
+      <ol class="ride-steps">
+        <li>
+          <h3>Join the club on Strava</h3>
+          <p>It's free. Your rides show up in the club, and it's where we post upcoming rides.</p>
+          <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
+        </li>
+        <li>
+          <h3>Follow us on Instagram</h3>
+          <p>Questions before your first ride? Send us a message on Instagram.</p>
+          <a class="btn btn-line-dark" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>
+        </li>
+        <li>
+          <h3>Send us your photos</h3>
+          <p>Tag us or send them over on Instagram, and we'll share the best ones.</p>
+        </li>
+      </ol>
+      <div class="bring">
+        <h3>Good to bring on any ride</h3>
+        <p class="bring-note">General riding tips, not club rules.</p>
+        <ul>
+          <li>Helmet</li>
+          <li>Front and rear lights</li>
+          <li>Water</li>
+          <li>Spare tube and a pump</li>
+          <li>Phone and ID</li>
+        </ul>
+      </div>
     </section>
 
     <!-- CLUB PULSE: live club data from Strava -->
     <section class="pulse" id="pulse" aria-labelledby="pulse-title">
       <div class="pulse-head">
-        <h2 id="pulse-title">The club, live from Strava</h2>
-        <p class="pulse-count" id="pulse-count">Every ride our members log shows up in the club on Strava.</p>
+        <h2 id="pulse-title">The club on Strava</h2>
+        <p class="pulse-count" id="pulse-count">Every ride our members log goes to the club on Strava. That's where you'll see who's riding, the weekly leaderboard and the next group ride.</p>
       </div>
-      <div class="widgets" id="widgets" hidden>
-        <iframe id="w-summary" title="CyBlime club weekly summary on Strava" loading="lazy" height="160" scrolling="no"></iframe>
-        <iframe id="w-rides" title="Latest CyBlime club rides on Strava" loading="lazy" height="454" scrolling="no"></iframe>
-      </div>
-      <div class="pulse-empty" id="pulse-empty">
-        <p>Want to see who's riding this week? It's all on the club page.</p>
-        <a class="btn btn-dark" href="https://www.strava.com/clubs/762372" rel="noopener">See this week's rides on Strava</a>
-      </div>
-      <p class="powered">Club data powered by Strava</p>
+      <ul class="tiles">
+        <li><a class="tile" href="https://www.strava.com/clubs/762372/recent_activity" rel="noopener"><span class="tile-k">This week</span><span class="tile-t">See who's been riding</span></a></li>
+        <li><a class="tile" href="https://www.strava.com/clubs/762372/leaderboard" rel="noopener"><span class="tile-k">Leaderboard</span><span class="tile-t">Miles, time and longest ride</span></a></li>
+        <li><a class="tile" href="https://www.strava.com/clubs/762372" rel="noopener"><span class="tile-k">Join the club</span><span class="tile-t">Free, takes a minute</span></a></li>
+      </ul>
     </section>
 
     <!-- YOUR RIDE CARD: personal stats, shown only to that rider -->
@@ -149,26 +182,14 @@
       </article>
     </section>
 
-    <!-- RIDE WITH US -->
-    <section class="ride" id="ride" aria-labelledby="ride-title">
-      <h2 id="ride-title">Ride with us</h2>
-      <p class="ride-lead">Ride times and meeting spots change from week to week, so we post them in the club on Strava.</p>
-      <ol class="ride-steps">
-        <li>
-          <h3>Join the club on Strava</h3>
-          <p>It's free. Your rides show up in the club, and it's where we post upcoming rides.</p>
-          <a class="btn btn-orange" href="https://www.strava.com/clubs/762372" rel="noopener">Join on Strava</a>
-        </li>
-        <li>
-          <h3>Follow us on Instagram</h3>
-          <p>Questions before your first ride? Send us a message on Instagram.</p>
-          <a class="btn btn-line-dark" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>
-        </li>
-        <li>
-          <h3>Send us your photos</h3>
-          <p>Tag us or send them over on Instagram, and we'll share the best ones.</p>
-        </li>
-      </ol>
+    <!-- INSTAGRAM: hand-picked club posts, listed in /instagram.json -->
+    <section class="gram" id="photos" aria-labelledby="gram-title" hidden>
+      <div class="gram-head">
+        <h2 id="gram-title">On the gram</h2>
+        <p>Photos and clips from club rides. Send yours to <a href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">@brooklyncyblimecycling</a>.</p>
+      </div>
+      <div class="gram-posts" id="gram-posts" hidden></div>
+      <a class="btn btn-dark" id="gram-follow" href="https://www.instagram.com/brooklyncyblimecycling/" rel="noopener">Follow @brooklyncyblimecycling</a>
     </section>
 
     <!-- HOW WE RIDE -->
