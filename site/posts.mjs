@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { preview, fetchImage, cleanUrl, LinkError } from "./links.mjs";
+import { buildBackup } from "./backup.mjs";
 import { OWNER, findById, findByUsername, checkLogin, checkSecondStep, people, addPerson, resetPerson, removePerson, changeOwnPassword, startTwoStep, finishTwoStep, newRecoveryCodes, turnOffTwoStep, settings, updateSettings, sessionSecret, AccountError } from "./accounts.mjs";
 
 const DATA = process.env.DATA_DIR || (existsSync("/data") ? "/data" : join(process.cwd(), "data"));
@@ -349,6 +350,13 @@ export async function handlePosts(req, res, url, send) {
         await removePerson(m[1]); json(200, { ok: true }); return true;
       }
       json(404, { error: "Not found" });
+      return true;
+    }
+
+    if (path === "/admin/api/backup" && req.method === "GET") {
+      if (user.role !== "owner") { json(403, { error: "Only an owner can download a backup." }); return true; }
+      const { zip, name } = await buildBackup(DATA, await people());
+      send(res, 200, zip, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" });
       return true;
     }
 
