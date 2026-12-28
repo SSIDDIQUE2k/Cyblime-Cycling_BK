@@ -62,3 +62,9 @@
 .adm-creds { white-space: pre-line; font: 600 1rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fff; border-radius: 8px; padding: .6rem .8rem; border: 1px solid var(--grass); }
 .adm-avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--teal-deep); color: #fff; font: 400 1.4rem var(--display); }
 @media (max-width: 560px) { .adm-avatar { width: 44px; height: 44px; } }
+
+.adm-sub { font: 700 1.25rem/1.2 var(--body); margin: 0 0 .5rem; }
+.adm-steps { margin: .5rem 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+#ts-qr { width: 220px; height: 220px; image-rendering: pixelated; border: 2px solid var(--asphalt); border-radius: 8px; background: #fff; }
+.adm-key { font: 600 1rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; overflow-wrap: anywhere; }
+#twostep-card[hidden], #ts-setup[hidden], #ts-codes[hidden], #ts-on[hidden], #ts-off[hidden], #ts-offbox[hidden], #step-user[hidden], #step-pass[hidden], #step-code[hidden], #account-form[hidden] { display: none; }

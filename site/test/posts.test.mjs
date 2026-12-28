@@ -218,13 +218,20 @@ test("people get their own logins; editors can post but not manage people; remov
   const session = await (await as("/admin/api/session")).json();
   assert.equal(session.user.role, "editor");
   assert.equal(session.user.mustChange, true);
-  assert.equal((await as("/admin/api/people")).status, 403);
-  const post = await as("/admin/api/posts", { method: "POST", body: { title: "From Ken", body: "hi", draft: true } });
+  // a temporary password opens nothing but the change-password step
+  assert.equal((await as("/admin/api/posts")).status, 403);
+  const changed = await as("/admin/api/password", { method: "POST", body: { current: password, next: "ken-own-password-1" } });
+  assert.equal(changed.status, 200);
+  const kenCookie2 = changed.headers.get("set-cookie").split(";")[0];
+  const as2 = (path, opts = {}) => send(path, { ...opts, headers: { Cookie: kenCookie2 } });
+  assert.equal((await as("/admin/api/posts")).status, 401); // the old session ended with the change
+  assert.equal((await as2("/admin/api/people")).status, 403);
+  const post = await as2("/admin/api/posts", { method: "POST", body: { title: "From Ken", body: "hi", draft: true } });
   assert.equal((await post.json()).post.author, "Ken");
   const wrong = await send("/admin/api/login", { method: "POST", body: { username: "ken", password: "nope-nope-nope" }, headers: { Cookie: "" } });
   assert.equal(wrong.status, 401);
   assert.equal((await send(`/admin/api/people/${person.id}`, { method: "DELETE" })).status, 200);
-  assert.equal((await as("/admin/api/posts")).status, 401);
+  assert.equal((await as2("/admin/api/posts")).status, 401);
 });
 
 test("a faked X-Forwarded-For can't dodge the login limit", async () => {
