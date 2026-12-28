@@ -234,6 +234,12 @@ export async function handlePosts(req, res, url, send) {
     const name = path.slice(7);
     const m = /^[a-z0-9]+-[a-f0-9]{12}\.(jpg|png|webp)$/.exec(name);
     if (!m) return false;
+    // Hotlink protection: don't serve photos embedded on other sites (that uses our bandwidth).
+    // Our own pages, direct hits, and link-preview crawlers (no Referer) are all still allowed.
+    const sfs = req.headers["sec-fetch-site"];
+    let offsite = sfs === "cross-site";
+    if (!sfs && req.headers.referer) { try { offsite = new URL(req.headers.referer).host !== req.headers.host; } catch {} }
+    if (offsite) { send(res, 403, "Forbidden", { "Cache-Control": "no-store" }); return true; }
     try {
       const body = await readFile(join(MEDIA, name));
       send(res, 200, req.method === "HEAD" ? "" : body, { "Content-Type": MEDIA_TYPES[m[1]], "Cache-Control": "public, max-age=31536000, immutable" });

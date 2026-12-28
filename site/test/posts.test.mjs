@@ -241,3 +241,17 @@ test("a faked X-Forwarded-For can't dodge the login limit", async () => {
   }
   assert.equal(last.status, 429);
 });
+
+test("photos are refused when embedded on another site (hotlink protection)", async () => {
+  const png = "data:image/png;base64," + Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), Buffer.alloc(40)]).toString("base64");
+  const res = await send("/admin/api/posts", { method: "POST", body: { title: "Has a photo", body: "x", photo: png, photoAlt: "a test photo" } });
+  const { post } = await res.json();
+  const name = String(post?.photo || "").split("/").pop();
+  assert.ok(name, "photo stored");
+  const url = `/media/${name}`;
+  assert.equal((await fetch(BASE + url)).status, 200); // direct / no referer
+  assert.equal((await fetch(BASE + url, { headers: { Referer: BASE + "/" } })).status, 200); // our own page
+  assert.equal((await fetch(BASE + url, { headers: { "Sec-Fetch-Site": "same-origin" } })).status, 200);
+  assert.equal((await fetch(BASE + url, { headers: { Referer: "https://evil.example/x" } })).status, 403);
+  assert.equal((await fetch(BASE + url, { headers: { "Sec-Fetch-Site": "cross-site" } })).status, 403);
+});
