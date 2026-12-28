@@ -41,11 +41,12 @@ async function verify(pw, stored) {
   const want = Buffer.from(k, "hex");
   return want.length === key.length && timingSafeEqual(key, want);
 }
-// a readable temporary password, e.g. "ride-7342-park"
+// a readable temporary password, e.g. "ride-park-7342-hill-k9q"
 function tempPassword() {
-  const words = ["ride", "loop", "park", "hill", "pace", "spin", "gear", "lane", "sprint", "climb", "wheel", "pedal"];
-  const b = randomBytes(4);
-  return `${words[b[0] % words.length]}-${1000 + (b.readUInt16BE(1) % 9000)}-${words[b[3] % words.length]}`;
+  const words = ["ride", "loop", "park", "hill", "pace", "spin", "gear", "lane", "sprint", "climb", "wheel", "pedal", "bridge", "river", "boardwalk", "meadow"];
+  const b = randomBytes(8);
+  const tail = randomBytes(3).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "x");
+  return `${words[b[0] % 16]}-${words[b[1] % 16]}-${1000 + (b.readUInt16BE(2) % 9000)}-${words[b[4] % 16]}-${tail}`;
 }
 
 const pub = (u) => ({ id: u.id, name: u.name, username: u.username, role: u.role, created: u.created, mustChange: !!u.mustChange });

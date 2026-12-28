@@ -118,7 +118,9 @@ function samePassword(given) {
 
 const attempts = new Map();
 function clientIp(req) {
-  return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  // Railway's proxy adds the real address at the end of X-Forwarded-For; earlier entries can be faked by the sender
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return xff.length ? xff[xff.length - 1] : String(req.socket.remoteAddress || "");
 }
 function blocked(ip) {
   const a = attempts.get(ip);
@@ -212,11 +214,13 @@ export async function handlePosts(req, res, url, send) {
       const ip = clientIp(req);
       if (blocked(ip)) { json(429, { error: "Too many wrong passwords. Wait 15 minutes and try again." }); return true; }
       const { username, password } = pick(await readJson(req), "login");
+      const nameKey = `user:${String(username || "").trim().toLowerCase() || "club"}`;
+      if (blocked(nameKey)) { json(429, { error: "Too many wrong passwords for this login. Wait 15 minutes and try again." }); return true; }
       let user = null;
       if (String(username || "").trim()) user = await checkLogin(username, password);
       else if (samePassword(password)) user = OWNER;
-      if (!user) { failed(ip); json(401, { error: String(username || "").trim() ? "That username or password isn't right." : "That password isn't right." }); return true; }
-      attempts.delete(ip);
+      if (!user) { failed(ip); failed(nameKey); json(401, { error: String(username || "").trim() ? "That username or password isn't right." : "That password isn't right." }); return true; }
+      attempts.delete(ip); attempts.delete(nameKey);
       const secure = (req.headers["x-forwarded-proto"] || "") === "https";
       json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure, user) });
       return true;

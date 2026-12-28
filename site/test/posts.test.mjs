@@ -226,3 +226,11 @@ test("people get their own logins; editors can post but not manage people; remov
   assert.equal((await send(`/admin/api/people/${person.id}`, { method: "DELETE" })).status, 200);
   assert.equal((await as("/admin/api/posts")).status, 401);
 });
+
+test("a faked X-Forwarded-For can't dodge the login limit", async () => {
+  let last;
+  for (let i = 0; i < 12; i++) {
+    last = await send("/admin/api/login", { method: "POST", body: { username: "nobody", password: "wrong-password-x" }, headers: { Cookie: "", "X-Forwarded-For": `10.0.0.${i}, 203.0.113.9` } });
+  }
+  assert.equal(last.status, 429);
+});
