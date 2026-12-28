@@ -21,6 +21,9 @@
     </a>
     <nav aria-label="Admin">
       <a href="/" target="_blank" rel="noopener">View the site</a>
+      <span class="adm-who" id="who" hidden></span>
+      <button class="linkish" id="nav-people" type="button" hidden>People</button>
+      <button class="linkish" id="nav-account" type="button" hidden>My account</button>
       <button class="linkish" id="signout" type="button" hidden>Sign out</button>
     </nav>
   </header>
@@ -30,12 +33,109 @@
 
     <section class="adm-card" id="signin" hidden aria-labelledby="signin-title">
       <h1 id="signin-title">Sign in to post</h1>
-      <form id="signin-form">
-        <label for="pw">Password</label>
-        <input id="pw" name="password" type="password" autocomplete="current-password" required>
-        <button class="btn btn-orange" type="submit">Sign in</button>
+      <form id="signin-form" novalidate>
+        <div id="step-user"><label for="user">Username</label>
+        <input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <p class="adm-help">Leave this blank if you're using the club password.</p></div>
+        <div id="step-pass">
+          <label for="pw">Password</label>
+          <input id="pw" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div id="step-code" hidden>
+          <label for="otp">6-digit code from your authenticator app</label>
+          <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false">
+          <p class="adm-help">Lost your phone? Type one of your recovery codes instead. Each works once.</p>
+        </div>
+        <button class="btn btn-orange" type="submit" id="signin-go">Sign in</button>
         <p class="adm-error" id="signin-error" role="alert"></p>
       </form>
+    </section>
+
+    <section class="adm-card" id="account" hidden aria-labelledby="account-title">
+      <h1 id="account-title">My account</h1>
+      <p class="adm-help" id="account-help">Pick a password only you know. Use at least 10 characters.</p>
+      <h2 class="adm-sub" id="pw-heading">Password</h2>
+      <form id="account-form">
+        <label for="pw-current">Current password</label>
+        <input id="pw-current" type="password" autocomplete="current-password" required>
+        <label for="pw-next">New password</label>
+        <input id="pw-next" type="password" autocomplete="new-password" minlength="10" required>
+        <div class="adm-actions">
+          <button class="btn btn-orange" type="submit">Save new password</button>
+          <button class="btn linkish" id="account-cancel" type="button">Cancel</button>
+        </div>
+        <p class="adm-error" id="account-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="adm-card" id="twostep-card" hidden aria-labelledby="twostep-title">
+      <h2 class="adm-sub" id="twostep-title">Two-step sign-in</h2>
+      <p class="adm-help" id="ts-status"></p>
+      <div id="ts-off">
+        <button class="btn btn-orange" id="ts-start" type="button">Turn on two-step sign-in</button>
+      </div>
+      <div id="ts-setup" hidden>
+        <ol class="adm-steps">
+          <li>Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password.</li>
+          <li>In the app, add an account and scan this code. Can't scan? Type the key underneath instead.</li>
+        </ol>
+        <canvas id="ts-qr" width="220" height="220" role="img" aria-label="QR code for your authenticator app"></canvas>
+        <p class="adm-key" id="ts-key"></p>
+        <label for="ts-code">Type the 6-digit code the app shows</label>
+        <input id="ts-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false">
+        <div class="adm-actions"><button class="btn btn-orange" id="ts-finish" type="button">Turn it on</button></div>
+      </div>
+      <div id="ts-codes" hidden>
+        <p><b>Save these recovery codes now.</b> Each one signs you in once if you lose your phone. They won't be shown again.</p>
+        <p class="adm-creds" id="ts-codelist"></p>
+        <div class="adm-actions">
+          <button class="btn btn-line-dark adm-small" id="ts-copy" type="button">Copy codes</button>
+          <a class="btn btn-line-dark adm-small" id="ts-download" download="cyblime-recovery-codes.txt" href="#">Download as a file</a>
+          <button class="btn btn-orange adm-small" id="ts-done" type="button">I've saved them</button>
+        </div>
+      </div>
+      <div id="ts-on" hidden>
+        <label for="ts-oncode">Code from your app</label>
+        <input id="ts-oncode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false">
+        <div class="adm-actions"><button class="btn btn-line-dark adm-small" id="ts-newcodes" type="button">Get new recovery codes</button></div>
+        <div id="ts-offbox">
+          <label for="ts-offpw">Your password (to turn two-step off)</label>
+          <input id="ts-offpw" type="password" autocomplete="current-password">
+          <div class="adm-actions"><button class="btn linkish" id="ts-turnoff" type="button">Turn off two-step sign-in</button></div>
+        </div>
+      </div>
+      <p class="adm-error" id="ts-error" role="alert"></p>
+    </section>
+
+    <section id="people" hidden aria-labelledby="people-title">
+      <div class="adm-row">
+        <h1 id="people-title">People who can post</h1>
+        <button class="btn btn-line-dark" id="people-back" type="button">Back to stories</button>
+      </div>
+      <p class="adm-help">Everyone here signs in with their own username and password. Editors can post, edit and delete stories and rides. Owners can also add and remove people. Removing someone signs them out right away.</p>
+      <ul class="adm-list" id="people-list"></ul>
+      <div class="adm-card adm-newperson" id="club-settings">
+        <h2>Sign-in settings</h2>
+        <label class="adm-check"><input type="checkbox" id="s-club"> Allow signing in with the club password</label>
+        <p class="adm-help">Turn this off once an owner has their own login with two-step sign-in. The shared password can't use two-step.</p>
+        <label class="adm-check"><input type="checkbox" id="s-require"> Require two-step sign-in for everyone</label>
+        <div class="adm-actions"><button class="btn btn-line-dark adm-small" id="s-save" type="button">Save settings</button></div>
+        <p class="adm-error" id="s-error" role="alert"></p>
+      </div>
+      <div class="adm-card adm-newperson">
+        <h2>Add a person</h2>
+        <form id="person-form">
+          <label for="p-name">Name</label>
+          <input id="p-name" maxlength="60" autocomplete="off" required>
+          <label for="p-user">Username</label>
+          <input id="p-user" maxlength="30" autocapitalize="none" spellcheck="false" autocomplete="off" required placeholder="e.g. ken">
+          <label for="p-role">Role</label>
+          <select id="p-role"><option value="editor">Editor: can post</option><option value="owner">Owner: can post and manage people</option></select>
+          <div class="adm-actions"><button class="btn btn-orange" type="submit">Add person</button></div>
+          <p class="adm-error" id="person-error" role="alert"></p>
+        </form>
+      </div>
+      <div class="adm-alert ok adm-temp" id="temp" hidden tabindex="-1"></div>
     </section>
 
     <section id="posts" hidden aria-labelledby="posts-title">

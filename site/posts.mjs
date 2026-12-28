@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { preview, fetchImage, cleanUrl, LinkError } from "./links.mjs";
+import { OWNER, findById, findByUsername, checkLogin, checkSecondStep, people, addPerson, resetPerson, removePerson, changeOwnPassword, startTwoStep, finishTwoStep, newRecoveryCodes, turnOffTwoStep, settings, updateSettings, sessionSecret, AccountError } from "./accounts.mjs";
 
 const DATA = process.env.DATA_DIR || (existsSync("/data") ? "/data" : join(process.cwd(), "data"));
 const POSTS_FILE = join(DATA, "posts.json");
@@ -84,24 +85,61 @@ async function removePhoto(path) {
 
 class UserError extends Error {}
 
-const key = () => createHash("sha256").update(`cyblime-admin:${PASSWORD}`).digest();
-const sign = (v) => createHmac("sha256", key()).update(v).digest("base64url");
+let SECRET = null;
+const sign = (v) => createHmac("sha256", SECRET).update(v).digest("base64url");
+const signedOk = (v, sig) => { const a = Buffer.from(String(sig)), b = Buffer.from(sign(v)); return a.length === b.length && timingSafeEqual(a, b); };
+// the club password's own version: changing ADMIN_PASSWORD signs out everyone who used the old one
+const clubV = () => createHash("sha256").update(`club-v:${PASSWORD}`).digest("hex").slice(0, 12);
+const versionOf = (user) => (user.id === "owner" ? clubV() : String(user.v || 0));
 
-function sessionCookie(secure) {
+function sessionCookie(secure, user) {
   const exp = Date.now() + SESSION_DAYS * 864e5;
-  const v = `${exp}.${randomBytes(9).toString("base64url")}`;
-  return `cy_admin=${v}.${sign(v)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
+  const v = `${exp}.${user.id}.${versionOf(user)}.${randomBytes(12).toString("base64url")}`;
+  return `cy_admin=${v}.${sign(`session:${v}`)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
 }
-
-function loggedIn(req) {
-  if (!adminEnabled()) return false;
-  const raw = (req.headers.cookie || "").split(";").map((c) => c.trim()).find((c) => c.startsWith("cy_admin="));
-  if (!raw) return false;
-  const parts = raw.slice(9).split(".");
+// a device that has signed in before can still try when someone else has hammered that login
+const DEVICE_DAYS = 180;
+function deviceCookie(secure, user) {
+  const v = `${Date.now() + DEVICE_DAYS * 864e5}.${user.id}`;
+  return `cy_device=${v}.${sign(`device:${v}`)}; Path=/admin; Max-Age=${DEVICE_DAYS * 86400}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
+}
+const cookieVal = (req, name) => { const raw = (req.headers.cookie || "").split(";").map((c) => c.trim()).find((c) => c.startsWith(`${name}=`)); return raw ? raw.slice(name.length + 1) : ""; };
+function trustedDevice(req, userId) {
+  const parts = cookieVal(req, "cy_device").split(".");
   if (parts.length !== 3) return false;
   const v = `${parts[0]}.${parts[1]}`;
-  const a = Buffer.from(parts[2]), b = Buffer.from(sign(v));
-  return a.length === b.length && timingSafeEqual(a, b) && Number(parts[0]) > Date.now();
+  return parts[1] === userId && Number(parts[0]) > Date.now() && signedOk(`device:${v}`, parts[2]);
+}
+// a short-lived pass between the password step and the code step
+function ticketFor(user) {
+  const v = `${Date.now() + 5 * 60e3}.${user.id}.${versionOf(user)}.${randomBytes(9).toString("base64url")}`;
+  return `${v}.${sign(`ticket:${v}`)}`;
+}
+const tickets = new Map();
+async function readTicket(t) {
+  const parts = String(t || "").split(".");
+  if (parts.length !== 5) return null;
+  const v = parts.slice(0, 4).join(".");
+  if (!signedOk(`ticket:${v}`, parts[4]) || Number(parts[0]) < Date.now()) return null;
+  const n = (tickets.get(v) || 0) + 1;
+  tickets.set(v, n);
+  if (n > 5) return null; // five tries per password sign-in
+  const user = await findById(parts[1]);
+  return user && versionOf(user) === parts[2] ? user : null;
+}
+
+// returns the signed-in person, or null
+async function currentUser(req) {
+  if (!adminEnabled()) return null;
+  const parts = cookieVal(req, "cy_admin").split(".");
+  if (parts.length !== 5) return null;
+  const v = parts.slice(0, 4).join(".");
+  if (!signedOk(`session:${v}`, parts[4]) || Number(parts[0]) <= Date.now()) return null;
+  const user = await findById(parts[1]);
+  if (!user) return null; // removed people are signed out at once
+  if (versionOf(user) !== parts[2]) return null; // password changed or reset
+  if (user.id === "owner" && !(await settings()).clubLogin) return null;
+  return user;
 }
 
 function samePassword(given) {
@@ -112,7 +150,9 @@ function samePassword(given) {
 
 const attempts = new Map();
 function clientIp(req) {
-  return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  // Railway's proxy adds the real address at the end of X-Forwarded-For; earlier entries can be faked by the sender
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return xff.length ? xff[xff.length - 1] : String(req.socket.remoteAddress || "");
 }
 function blocked(ip) {
   const a = attempts.get(ip);
@@ -147,7 +187,13 @@ async function readJson(req) {
 }
 
 const FIELDS = {
-  login: { password: "string" },
+  login: { username: "string", password: "string" },
+  code: { ticket: "string", code: "string" },
+  twostep: { code: "string" },
+  twooff: { password: "string", code: "string" },
+  settings: { clubLogin: "boolean", require2fa: "boolean" },
+  person: { name: "string", username: "string", role: "string" },
+  password: { current: "string", next: "string" },
   post: {
     id: "string", title: "string", date: "string", body: "string", youtube: "string",
     photo: "string?", keepPhoto: "boolean", photoAlt: "string", draft: "boolean",
@@ -198,16 +244,45 @@ export async function handlePosts(req, res, url, send) {
 
   try {
     if (!adminEnabled()) { json(503, { error: "Posting is turned off. Set ADMIN_PASSWORD in Railway to turn it on." }); return true; }
+    SECRET = SECRET || await sessionSecret();
     if (req.method !== "GET" && !sameOrigin(req)) { json(403, { error: "Blocked: that request didn't come from this site." }); return true; }
+
+    const secure = (req.headers["x-forwarded-proto"] || "") === "https";
+    const signIn = (user) => json(200, { ok: true }, { "Set-Cookie": [sessionCookie(secure, user), deviceCookie(secure, user)] });
 
     if (path === "/admin/api/login" && req.method === "POST") {
       const ip = clientIp(req);
-      if (blocked(ip)) { json(429, { error: "Too many wrong passwords. Wait 15 minutes and try again." }); return true; }
-      const { password } = pick(await readJson(req), "login");
-      if (!samePassword(password)) { failed(ip); json(401, { error: "That password isn't right." }); return true; }
+      if (blocked(ip)) { json(429, { error: "Too many wrong passwords from this connection. Wait 15 minutes and try again." }); return true; }
+      const { username, password } = pick(await readJson(req), "login");
+      const named = String(username || "").trim();
+      const target = named ? await findByUsername(named) : OWNER;
+      const nameKey = `user:${named ? named.toLowerCase() : "club"}`;
+      // the per-login limit stops guessing spread across many connections, but never locks out a device that signed in before
+      if (blocked(nameKey) && !(target && trustedDevice(req, target.id))) { json(429, { error: "Too many wrong passwords for this login. Wait 15 minutes, or sign in from a device you've used here before." }); return true; }
+      let user = null;
+      if (named) user = await checkLogin(named, password);
+      else if ((await settings()).clubLogin && samePassword(password)) user = OWNER;
+      if (!user) {
+        failed(ip); failed(nameKey);
+        json(401, { error: named ? "That username or password isn't right." : (await settings()).clubLogin ? "That password isn't right." : "The club password is turned off. Sign in with your own username." });
+        return true;
+      }
+      attempts.delete(ip); attempts.delete(nameKey);
+      if (user.totp) { json(200, { twoStep: true, ticket: ticketFor(user) }); return true; }
+      signIn(user);
+      return true;
+    }
+
+    if (path === "/admin/api/login/code" && req.method === "POST") {
+      const ip = clientIp(req);
+      if (blocked(ip)) { json(429, { error: "Too many wrong codes. Wait 15 minutes and try again." }); return true; }
+      const { ticket, code } = pick(await readJson(req), "code");
+      const who = await readTicket(ticket);
+      if (!who) { json(401, { error: "That sign-in timed out. Enter your password again.", restart: true }); return true; }
+      const ok = await checkSecondStep(who.id, code);
+      if (!ok) { failed(ip); json(401, { error: "That code didn't match. Use the newest code from your app, or a recovery code." }); return true; }
       attempts.delete(ip);
-      const secure = (req.headers["x-forwarded-proto"] || "") === "https";
-      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure) });
+      json(200, { ok: true, usedRecovery: ok.recovery, recoveryLeft: (ok.user.recovery || []).length }, { "Set-Cookie": [sessionCookie(secure, ok.user), deviceCookie(secure, ok.user)] });
       return true;
     }
 
@@ -216,11 +291,64 @@ export async function handlePosts(req, res, url, send) {
       return true;
     }
 
-    if (!loggedIn(req)) { json(401, { error: "Signed out. Sign in again." }); return true; }
+    const user = await currentUser(req);
+    if (!user) { json(401, { error: "Signed out. Sign in again." }); return true; }
+    const club = await settings();
+    const needsTwoStep = user.id !== "owner" && club.require2fa && !user.totp;
 
     if (path === "/admin/api/session") {
       const persistent = Boolean(process.env.DATA_DIR) || existsSync("/data");
-      json(200, { ok: true, persistent });
+      json(200, { ok: true, persistent, user: { name: user.name, username: user.username, role: user.role, club: user.id === "owner", mustChange: !!user.mustChange, twoStep: !!user.totp, recoveryLeft: (user.recovery || []).length, needsTwoStep } });
+      return true;
+    }
+
+    if (path === "/admin/api/password" && req.method === "POST") {
+      const { current, next } = pick(await readJson(req), "password");
+      const u = await changeOwnPassword(user.id, current, next);
+      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure, u) });
+      return true;
+    }
+
+    if (path === "/admin/api/2fa/start" && req.method === "POST") { json(200, await startTwoStep(user.id)); return true; }
+    if (path === "/admin/api/2fa/finish" && req.method === "POST") {
+      const { code } = pick(await readJson(req), "twostep");
+      const r = await finishTwoStep(user.id, code);
+      json(200, { codes: r.codes }, { "Set-Cookie": sessionCookie(secure, r.user) });
+      return true;
+    }
+
+    // until a temporary password is replaced (and two-step is on where required), nothing else is open
+    if (user.mustChange || needsTwoStep) { json(403, { error: user.mustChange ? "Choose your own password first." : "Turn on two-step sign-in first.", setup: true }); return true; }
+
+    if (path === "/admin/api/2fa/recovery" && req.method === "POST") {
+      const { code } = pick(await readJson(req), "twostep");
+      json(200, { codes: await newRecoveryCodes(user.id, code) });
+      return true;
+    }
+    if (path === "/admin/api/2fa/off" && req.method === "POST") {
+      const { password, code } = pick(await readJson(req), "twooff");
+      const u = await turnOffTwoStep(user.id, password, code);
+      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure, u) });
+      return true;
+    }
+
+    if (path === "/admin/api/settings") {
+      if (user.role !== "owner") { json(403, { error: "Only an owner can change sign-in settings." }); return true; }
+      if (req.method === "GET") { json(200, club); return true; }
+      if (req.method === "POST") { json(200, await updateSettings(pick(await readJson(req), "settings"))); return true; }
+    }
+
+    if (path.startsWith("/admin/api/people")) {
+      if (user.role !== "owner") { json(403, { error: "Only an owner can manage who can post." }); return true; }
+      if (path === "/admin/api/people" && req.method === "GET") { json(200, { people: await people() }); return true; }
+      if (path === "/admin/api/people" && req.method === "POST") { json(200, await addPerson(pick(await readJson(req), "person"))); return true; }
+      const m = /^\/admin\/api\/people\/([a-f0-9]{12})(\/reset)?$/.exec(path);
+      if (m && m[2] && req.method === "POST") { json(200, await resetPerson(m[1])); return true; }
+      if (m && !m[2] && req.method === "DELETE") {
+        if (m[1] === user.id) { json(400, { error: "You can't remove yourself." }); return true; }
+        await removePerson(m[1]); json(200, { ok: true }); return true;
+      }
+      json(404, { error: "Not found" });
       return true;
     }
 
@@ -281,6 +409,8 @@ export async function handlePosts(req, res, url, send) {
         link, linkSite: link ? String(input.linkSite || "").trim().slice(0, 80) : "", linkDesc: link ? String(input.linkDesc || "").trim().slice(0, 400) : "",
         rideAt, rideWhere,
         draft: Boolean(input.draft),
+        author: old ? old.author || "" : user.name,
+        editedBy: user.name,
         updated: new Date().toISOString(),
       };
       if (old) list[i] = post; else list.push(post);
@@ -310,7 +440,7 @@ export async function handlePosts(req, res, url, send) {
     json(404, { error: "Not found" });
     return true;
   } catch (err) {
-    if (err instanceof UserError) json(400, { error: err.message });
+    if (err instanceof UserError || err instanceof AccountError) json(400, { error: err.message });
     else { console.error("posts error:", err.message); json(500, { error: "Couldn't save. Try again in a minute." }); }
     return true;
   }

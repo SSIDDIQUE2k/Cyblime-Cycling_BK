@@ -45,7 +45,10 @@ function persist() {
 // ---------- helpers ----------
 const races = new Map();
 const hits = new Map();
-function ipOf(req) { return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim(); }
+function ipOf(req) {
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return xff.length ? xff[xff.length - 1] : String(req.socket.remoteAddress || "");
+}
 function limited(req, key, max, windowMs = 60000) {
   const k = `${key}:${ipOf(req)}`, now = Date.now();
   const h = hits.get(k);
