@@ -182,6 +182,7 @@ export async function changeOwnPassword(id, current, next) {
   if (!(await verify(current, u.hash))) throw new AccountError("Your current password isn't right.");
   next = String(next || "");
   if (next.length < 10) throw new AccountError("Use at least 10 characters for your new password.");
+  if (next.trim().length < 8) throw new AccountError("Your password needs at least 8 real characters, not just spaces.");
   if (next === String(current)) throw new AccountError("Pick a password you haven't used here before.");
   u.hash = await hash(next); u.v = (u.v || 1) + 1; u.mustChange = false;
   await save(db);
