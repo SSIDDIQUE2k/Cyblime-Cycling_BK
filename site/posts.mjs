@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { preview, fetchImage, cleanUrl, LinkError } from "./links.mjs";
+import { OWNER, findById, checkLogin, people, addPerson, resetPerson, removePerson, changeOwnPassword, AccountError } from "./accounts.mjs";
 
 const DATA = process.env.DATA_DIR || (existsSync("/data") ? "/data" : join(process.cwd(), "data"));
 const POSTS_FILE = join(DATA, "posts.json");
@@ -87,21 +88,26 @@ class UserError extends Error {}
 const key = () => createHash("sha256").update(`cyblime-admin:${PASSWORD}`).digest();
 const sign = (v) => createHmac("sha256", key()).update(v).digest("base64url");
 
-function sessionCookie(secure) {
+function sessionCookie(secure, user) {
   const exp = Date.now() + SESSION_DAYS * 864e5;
-  const v = `${exp}.${randomBytes(9).toString("base64url")}`;
+  const v = `${exp}.${user.id}.${user.v || 0}.${randomBytes(9).toString("base64url")}`;
   return `cy_admin=${v}.${sign(v)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
 }
 
-function loggedIn(req) {
-  if (!adminEnabled()) return false;
+// returns the signed-in person, or null
+async function currentUser(req) {
+  if (!adminEnabled()) return null;
   const raw = (req.headers.cookie || "").split(";").map((c) => c.trim()).find((c) => c.startsWith("cy_admin="));
-  if (!raw) return false;
+  if (!raw) return null;
   const parts = raw.slice(9).split(".");
-  if (parts.length !== 3) return false;
-  const v = `${parts[0]}.${parts[1]}`;
-  const a = Buffer.from(parts[2]), b = Buffer.from(sign(v));
-  return a.length === b.length && timingSafeEqual(a, b) && Number(parts[0]) > Date.now();
+  if (parts.length !== 5) return null;
+  const v = parts.slice(0, 4).join(".");
+  const a = Buffer.from(parts[4]), b = Buffer.from(sign(v));
+  if (!(a.length === b.length && timingSafeEqual(a, b) && Number(parts[0]) > Date.now())) return null;
+  const user = await findById(parts[1]);
+  if (!user) return null; // removed people are signed out at once
+  if (user.id !== "owner" && String(user.v || 0) !== parts[2]) return null; // password was reset
+  return user;
 }
 
 function samePassword(given) {
@@ -147,7 +153,9 @@ async function readJson(req) {
 }
 
 const FIELDS = {
-  login: { password: "string" },
+  login: { username: "string", password: "string" },
+  person: { name: "string", username: "string", role: "string" },
+  password: { current: "string", next: "string" },
   post: {
     id: "string", title: "string", date: "string", body: "string", youtube: "string",
     photo: "string?", keepPhoto: "boolean", photoAlt: "string", draft: "boolean",
@@ -203,11 +211,14 @@ export async function handlePosts(req, res, url, send) {
     if (path === "/admin/api/login" && req.method === "POST") {
       const ip = clientIp(req);
       if (blocked(ip)) { json(429, { error: "Too many wrong passwords. Wait 15 minutes and try again." }); return true; }
-      const { password } = pick(await readJson(req), "login");
-      if (!samePassword(password)) { failed(ip); json(401, { error: "That password isn't right." }); return true; }
+      const { username, password } = pick(await readJson(req), "login");
+      let user = null;
+      if (String(username || "").trim()) user = await checkLogin(username, password);
+      else if (samePassword(password)) user = OWNER;
+      if (!user) { failed(ip); json(401, { error: String(username || "").trim() ? "That username or password isn't right." : "That password isn't right." }); return true; }
       attempts.delete(ip);
       const secure = (req.headers["x-forwarded-proto"] || "") === "https";
-      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure) });
+      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure, user) });
       return true;
     }
 
@@ -216,11 +227,34 @@ export async function handlePosts(req, res, url, send) {
       return true;
     }
 
-    if (!loggedIn(req)) { json(401, { error: "Signed out. Sign in again." }); return true; }
+    const user = await currentUser(req);
+    if (!user) { json(401, { error: "Signed out. Sign in again." }); return true; }
 
     if (path === "/admin/api/session") {
       const persistent = Boolean(process.env.DATA_DIR) || existsSync("/data");
-      json(200, { ok: true, persistent });
+      json(200, { ok: true, persistent, user: { name: user.name, username: user.username, role: user.role, club: user.id === "owner", mustChange: !!user.mustChange } });
+      return true;
+    }
+
+    if (path === "/admin/api/password" && req.method === "POST") {
+      const { current, next } = pick(await readJson(req), "password");
+      const u = await changeOwnPassword(user.id, current, next);
+      const secure = (req.headers["x-forwarded-proto"] || "") === "https";
+      json(200, { ok: true }, { "Set-Cookie": sessionCookie(secure, u) });
+      return true;
+    }
+
+    if (path.startsWith("/admin/api/people")) {
+      if (user.role !== "owner") { json(403, { error: "Only an owner can manage who can post." }); return true; }
+      if (path === "/admin/api/people" && req.method === "GET") { json(200, { people: await people() }); return true; }
+      if (path === "/admin/api/people" && req.method === "POST") { json(200, await addPerson(pick(await readJson(req), "person"))); return true; }
+      const m = /^\/admin\/api\/people\/([a-f0-9]{12})(\/reset)?$/.exec(path);
+      if (m && m[2] && req.method === "POST") { json(200, await resetPerson(m[1])); return true; }
+      if (m && !m[2] && req.method === "DELETE") {
+        if (m[1] === user.id) { json(400, { error: "You can't remove yourself." }); return true; }
+        await removePerson(m[1]); json(200, { ok: true }); return true;
+      }
+      json(404, { error: "Not found" });
       return true;
     }
 
@@ -281,6 +315,8 @@ export async function handlePosts(req, res, url, send) {
         link, linkSite: link ? String(input.linkSite || "").trim().slice(0, 80) : "", linkDesc: link ? String(input.linkDesc || "").trim().slice(0, 400) : "",
         rideAt, rideWhere,
         draft: Boolean(input.draft),
+        author: old ? old.author || "" : user.name,
+        editedBy: user.name,
         updated: new Date().toISOString(),
       };
       if (old) list[i] = post; else list.push(post);
@@ -310,7 +346,7 @@ export async function handlePosts(req, res, url, send) {
     json(404, { error: "Not found" });
     return true;
   } catch (err) {
-    if (err instanceof UserError) json(400, { error: err.message });
+    if (err instanceof UserError || err instanceof AccountError) json(400, { error: err.message });
     else { console.error("posts error:", err.message); json(500, { error: "Couldn't save. Try again in a minute." }); }
     return true;
   }

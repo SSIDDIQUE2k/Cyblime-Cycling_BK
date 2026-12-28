@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const views = ["signin", "posts", "editor"];
+const views = ["signin", "posts", "editor", "people", "account"];
+let me = null;
 let posts = [];
 let editing = null;      // post being edited, or null for a new one
 let newPhoto = null;     // data URL of a photo picked in this edit
@@ -8,7 +9,11 @@ let linkImage = "";   // keep the post's existing photo
 
 function show(view) {
   views.forEach((v) => ($(v).hidden = v !== view));
-  $("signout").hidden = view === "signin";
+  const out = view === "signin";
+  $("signout").hidden = out;
+  $("who").hidden = out || !me;
+  $("nav-people").hidden = out || !me || me.role !== "owner";
+  $("nav-account").hidden = out || !me || me.club;
   const h = $(view).querySelector("h1");
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   scrollTo(0, 0);
@@ -71,7 +76,7 @@ function renderList() {
     const badge = document.createElement("span");
     badge.className = `adm-badge${p.draft ? " draft" : ""}`;
     badge.textContent = p.draft ? "Draft" : "Live";
-    meta.append(badge, `${p.rideAt ? `Ride ${p.rideAt.replace("T", " ")} · ` : ""}${fmt(p.date)}${p.youtube ? " · video" : ""}${p.link ? ` · shared from ${p.linkSite || "another site"}` : ""}`);
+    meta.append(badge, `${p.rideAt ? `Ride ${p.rideAt.replace("T", " ")} · ` : ""}${fmt(p.date)}${p.youtube ? " · video" : ""}${p.link ? ` · shared from ${p.linkSite || "another site"}` : ""}${p.author ? ` · by ${p.author}` : ""}`);
     info.append(h, meta);
 
     const btns = document.createElement("div");
@@ -220,7 +225,7 @@ $("signin-form").addEventListener("submit", async (e) => {
   $("signin-error").textContent = "";
   if (!$("pw").value) { $("signin-error").textContent = "Enter the password."; $("pw").focus(); return; }
   try {
-    await api("/admin/api/login", { method: "POST", body: JSON.stringify({ password: $("pw").value }) });
+    await api("/admin/api/login", { method: "POST", body: JSON.stringify({ username: $("user").value.trim(), password: $("pw").value }) });
     $("pw").value = "";
     await start();
   } catch (err) {
@@ -317,6 +322,14 @@ $("photo-remove").addEventListener("click", () => {
 async function start() {
   try {
     const s = await api("/admin/api/session");
+    me = s.user;
+    $("who").textContent = `Signed in as ${me.name}`;
+    if (me.mustChange) {
+      show("account");
+      $("account-help").textContent = "You're using a temporary password. Pick a new one only you know (at least 10 characters).";
+      $("account-cancel").hidden = true;
+      return;
+    }
     await loadPosts();
     show("posts");
     if (!s.persistent) notice("Heads up: this server has no storage volume, so posts and photos will be wiped the next time the site is redeployed. Add a Railway volume mounted at /data to keep them.");
@@ -327,3 +340,99 @@ async function start() {
 }
 
 start();
+
+
+// ---------- people and passwords ----------
+function tempNote(person, password, verb) {
+  const t = $("temp");
+  t.replaceChildren();
+  const p1 = document.createElement("p");
+  p1.textContent = `${verb} ${person.name}. Send them these details privately (not in a group chat). They'll pick their own password when they first sign in.`;
+  const p2 = document.createElement("p");
+  p2.className = "adm-creds";
+  p2.textContent = `Site: ${location.origin}/admin\nUsername: ${person.username}\nTemporary password: ${password}`;
+  const copy = document.createElement("button");
+  copy.type = "button"; copy.className = "btn btn-line-dark adm-small"; copy.textContent = "Copy details";
+  copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(p2.textContent); copy.textContent = "Copied"; } catch {} });
+  t.append(p1, p2, copy);
+  t.hidden = false;
+  t.focus();
+}
+
+async function loadPeople() {
+  const { people } = await api("/admin/api/people");
+  const list = $("people-list");
+  list.replaceChildren();
+  if (!people.length) {
+    const li = document.createElement("li");
+    li.className = "adm-help";
+    li.textContent = "No one has their own login yet. Add people below. The club password keeps working as the owner's key.";
+    list.append(li);
+  }
+  for (const p of people) {
+    const li = document.createElement("li");
+    li.className = "adm-item adm-person";
+    const info = document.createElement("div");
+    const h = document.createElement("h2");
+    h.textContent = p.name;
+    const meta = document.createElement("p");
+    meta.className = "adm-meta";
+    meta.textContent = `${p.username} · ${p.role === "owner" ? "Owner" : "Editor"}${p.mustChange ? " · hasn't set their password yet" : ""}`;
+    info.append(h, meta);
+    const btns = document.createElement("div");
+    btns.className = "adm-btns";
+    const reset = document.createElement("button");
+    reset.type = "button"; reset.className = "btn btn-line-dark adm-small"; reset.textContent = "Reset password";
+    reset.setAttribute("aria-label", `Reset ${p.name}'s password`);
+    reset.addEventListener("click", async () => {
+      if (!confirm(`Give ${p.name} a new temporary password? Their old one stops working.`)) return;
+      try { const r = await api(`/admin/api/people/${p.id}/reset`, { method: "POST" }); tempNote(r.person, r.password, "New temporary password for"); await loadPeople(); }
+      catch (e) { notice(e.message); }
+    });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "btn btn-line-dark adm-small"; del.textContent = "Remove";
+    del.setAttribute("aria-label", `Remove ${p.name}`);
+    del.addEventListener("click", async () => {
+      if (!confirm(`Remove ${p.name}? They won't be able to sign in. Their posts stay up.`)) return;
+      try { await api(`/admin/api/people/${p.id}`, { method: "DELETE" }); notice(`Removed ${p.name}.`, true); await loadPeople(); }
+      catch (e) { notice(e.message); }
+    });
+    btns.append(reset, del);
+    const spacer = document.createElement("span");
+    spacer.className = "adm-avatar"; spacer.setAttribute("aria-hidden", "true");
+    spacer.textContent = p.name.slice(0, 1).toUpperCase();
+    li.append(spacer, info, btns);
+    list.append(li);
+  }
+}
+
+$("nav-people").addEventListener("click", async () => {
+  notice(""); $("temp").hidden = true;
+  try { await loadPeople(); show("people"); } catch (e) { notice(e.message); }
+});
+$("people-back").addEventListener("click", () => { $("temp").hidden = true; show("posts"); });
+$("person-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("person-error").textContent = "";
+  try {
+    const r = await api("/admin/api/people", { method: "POST", body: JSON.stringify({ name: $("p-name").value, username: $("p-user").value, role: $("p-role").value }) });
+    $("p-name").value = ""; $("p-user").value = ""; $("p-role").value = "editor";
+    await loadPeople();
+    tempNote(r.person, r.password, "Added");
+  } catch (err) { $("person-error").textContent = err.message; }
+});
+
+$("nav-account").addEventListener("click", () => { notice(""); $("account-cancel").hidden = false; $("account-help").textContent = "Pick a password only you know. Use at least 10 characters."; show("account"); });
+$("account-cancel").addEventListener("click", () => show("posts"));
+$("account-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("account-error").textContent = "";
+  try {
+    await api("/admin/api/password", { method: "POST", body: JSON.stringify({ current: $("pw-current").value, next: $("pw-next").value }) });
+    $("pw-current").value = ""; $("pw-next").value = "";
+    me.mustChange = false;
+    notice("Your new password is saved.", true);
+    await loadPosts();
+    show("posts");
+  } catch (err) { $("account-error").textContent = err.message; }
+});

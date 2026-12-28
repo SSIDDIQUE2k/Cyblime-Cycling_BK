@@ -21,6 +21,9 @@
     </a>
     <nav aria-label="Admin">
       <a href="/" target="_blank" rel="noopener">View the site</a>
+      <span class="adm-who" id="who" hidden></span>
+      <button class="linkish" id="nav-people" type="button" hidden>People</button>
+      <button class="linkish" id="nav-account" type="button" hidden>My password</button>
       <button class="linkish" id="signout" type="button" hidden>Sign out</button>
     </nav>
   </header>
@@ -31,11 +34,53 @@
     <section class="adm-card" id="signin" hidden aria-labelledby="signin-title">
       <h1 id="signin-title">Sign in to post</h1>
       <form id="signin-form">
+        <label for="user">Username</label>
+        <input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <p class="adm-help">Leave this blank if you're using the club password.</p>
         <label for="pw">Password</label>
         <input id="pw" name="password" type="password" autocomplete="current-password" required>
         <button class="btn btn-orange" type="submit">Sign in</button>
         <p class="adm-error" id="signin-error" role="alert"></p>
       </form>
+    </section>
+
+    <section class="adm-card" id="account" hidden aria-labelledby="account-title">
+      <h1 id="account-title">My password</h1>
+      <p class="adm-help" id="account-help">Pick a password only you know. Use at least 10 characters.</p>
+      <form id="account-form">
+        <label for="pw-current">Current password</label>
+        <input id="pw-current" type="password" autocomplete="current-password" required>
+        <label for="pw-next">New password</label>
+        <input id="pw-next" type="password" autocomplete="new-password" minlength="10" required>
+        <div class="adm-actions">
+          <button class="btn btn-orange" type="submit">Save new password</button>
+          <button class="btn linkish" id="account-cancel" type="button">Cancel</button>
+        </div>
+        <p class="adm-error" id="account-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="people" hidden aria-labelledby="people-title">
+      <div class="adm-row">
+        <h1 id="people-title">People who can post</h1>
+        <button class="btn btn-line-dark" id="people-back" type="button">Back to stories</button>
+      </div>
+      <p class="adm-help">Everyone here signs in with their own username and password. Editors can post, edit and delete stories and rides. Owners can also add and remove people. Removing someone signs them out right away.</p>
+      <ul class="adm-list" id="people-list"></ul>
+      <div class="adm-card adm-newperson">
+        <h2>Add a person</h2>
+        <form id="person-form">
+          <label for="p-name">Name</label>
+          <input id="p-name" maxlength="60" autocomplete="off" required>
+          <label for="p-user">Username</label>
+          <input id="p-user" maxlength="30" autocapitalize="none" spellcheck="false" autocomplete="off" required placeholder="e.g. ken">
+          <label for="p-role">Role</label>
+          <select id="p-role"><option value="editor">Editor: can post</option><option value="owner">Owner: can post and manage people</option></select>
+          <div class="adm-actions"><button class="btn btn-orange" type="submit">Add person</button></div>
+          <p class="adm-error" id="person-error" role="alert"></p>
+        </form>
+      </div>
+      <div class="adm-alert ok adm-temp" id="temp" hidden tabindex="-1"></div>
     </section>
 
     <section id="posts" hidden aria-labelledby="posts-title">

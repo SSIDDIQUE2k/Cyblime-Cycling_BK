@@ -48,7 +48,7 @@ test("a normal post saves only the fields the server builds", async () => {
   const res = await send("/admin/api/posts", { method: "POST", body: { title: "Ride recap", body: "Good loop.", draft: false } });
   assert.equal(res.status, 200);
   const [post] = saved();
-  assert.deepEqual(Object.keys(post).sort(), ["body", "date", "draft", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "updated", "youtube"]);
+  assert.deepEqual(Object.keys(post).sort(), ["author", "body", "date", "draft", "editedBy", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "updated", "youtube"]);
 });
 
 test("extra fields like isAdmin and role are refused and nothing is saved", async () => {
@@ -203,4 +203,26 @@ test("rider of the week posts get their own label", async () => {
   assert.equal(res.status, 200);
   const home = await (await fetch(BASE + "/")).text();
   assert.match(home, /cover-rotw" aria-hidden="true"><span>Rider of the week<\/span>/);
+});
+
+test("people get their own logins; editors can post but not manage people; removal signs them out", async () => {
+  const add = await send("/admin/api/people", { method: "POST", body: { name: "Ken", username: "Ken", role: "editor" } });
+  assert.equal(add.status, 200);
+  const { person, password } = await add.json();
+  assert.equal(person.username, "ken");
+  assert.ok(password.length >= 10);
+  const login = await send("/admin/api/login", { method: "POST", body: { username: "KEN", password }, headers: { Cookie: "" } });
+  assert.equal(login.status, 200);
+  const kenCookie = login.headers.get("set-cookie").split(";")[0];
+  const as = (path, opts = {}) => send(path, { ...opts, headers: { Cookie: kenCookie } });
+  const session = await (await as("/admin/api/session")).json();
+  assert.equal(session.user.role, "editor");
+  assert.equal(session.user.mustChange, true);
+  assert.equal((await as("/admin/api/people")).status, 403);
+  const post = await as("/admin/api/posts", { method: "POST", body: { title: "From Ken", body: "hi", draft: true } });
+  assert.equal((await post.json()).post.author, "Ken");
+  const wrong = await send("/admin/api/login", { method: "POST", body: { username: "ken", password: "nope-nope-nope" }, headers: { Cookie: "" } });
+  assert.equal(wrong.status, 401);
+  assert.equal((await send(`/admin/api/people/${person.id}`, { method: "DELETE" })).status, 200);
+  assert.equal((await as("/admin/api/posts")).status, 401);
 });
