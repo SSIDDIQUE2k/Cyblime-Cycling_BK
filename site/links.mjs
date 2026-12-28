@@ -1,5 +1,7 @@
-import { lookup } from "node:dns/promises";
+import { lookup as dnsLookup } from "node:dns";
 import { BlockList, isIP } from "node:net";
+import { request as httpsRequest } from "node:https";
+import { request as httpRequest } from "node:http";
 
 const blocked = new BlockList();
 for (const [net, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 3]]) blocked.addSubnet(net, bits, "ipv4");
@@ -17,15 +19,39 @@ export function cleanUrl(input) {
   return u.href.length <= 2000 ? u : null;
 }
 
-async function publicHost(host) {
-  const name = host.replace(/^\[|\]$/g, "");
-  const addrs = isIP(name) ? [{ address: name, family: isIP(name) }] : await lookup(name, { all: true }).catch(() => []);
-  if (!addrs.length) return false;
-  return addrs.every((a) => {
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a.address);
-    if (mapped) return !blocked.check(mapped[1], "ipv4");
-    if (a.family === 6 && /^::ffff:/i.test(a.address)) return false;
-    return !blocked.check(a.address, a.family === 6 ? "ipv6" : "ipv4");
+function isBlockedAddr(address, family) {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+  if (mapped) return blocked.check(mapped[1], "ipv4");
+  if (family === 6 && /^::ffff:/i.test(address)) return true;
+  return blocked.check(address, family === 6 ? "ipv6" : "ipv4");
+}
+
+// The socket's own resolver: it hands back only a public address, and because the
+// connection is made to exactly this address, a domain can't resolve to a public IP
+// for a separate check and then to an internal one for the fetch (DNS rebinding).
+function guardedLookup(hostname, options, cb) {
+  const opts = typeof options === "function" ? {} : (options || {});
+  const done = typeof options === "function" ? options : cb;
+  const name = String(hostname).replace(/^\[|\]$/g, "");
+  const give = (list) => {
+    if (!list.length || list.some((a) => isBlockedAddr(a.address, a.family))) return done(new LinkError("That link can't be reached."));
+    return opts.all ? done(null, list) : done(null, list[0].address, list[0].family);
+  };
+  const fam = isIP(name);
+  if (fam) return give([{ address: name, family: fam }]);
+  dnsLookup(name, { all: true }, (err, addrs) => {
+    if (err || !addrs || !addrs.length) return done(new LinkError("That link can't be reached."));
+    give(addrs);
+  });
+}
+
+function once(u, accept) {
+  return new Promise((resolve, reject) => {
+    const mod = u.protocol === "https:" ? httpsRequest : httpRequest;
+    const req = mod(u, { method: "GET", lookup: guardedLookup, headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (compatible; CyBlimeLinkPreview/1.0)" } }, resolve);
+    req.setTimeout(8000, () => req.destroy(new LinkError("That page took too long to load.")));
+    req.on("error", (e) => reject(e instanceof LinkError ? e : new LinkError("That link can't be reached.")));
+    req.end();
   });
 }
 
@@ -33,30 +59,24 @@ export async function safeFetch(input, { maxBytes, accept }) {
   let u = cleanUrl(input);
   for (let hop = 0; hop < 4; hop++) {
     if (!u) throw new LinkError("That link doesn't look right.");
-    if (!(await publicHost(u.hostname))) throw new LinkError("That link can't be reached.");
-    const res = await fetch(u, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
-      headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (compatible; CyBlimeLinkPreview/1.0)" },
-    });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      u = cleanUrl(new URL(res.headers.get("location"), u).href);
+    const res = await once(u, accept);
+    const status = res.statusCode;
+    if (status >= 300 && status < 400 && res.headers.location) {
+      res.destroy();
+      u = cleanUrl(new URL(res.headers.location, u).href);
       continue;
     }
-    if (!res.ok) throw new LinkError("That page didn't load. Check the link.");
-    const len = Number(res.headers.get("content-length") || 0);
-    if (len > maxBytes) throw new LinkError("That page is too big to preview.");
-    const reader = res.body.getReader();
+    if (status < 200 || status >= 300) { res.destroy(); throw new LinkError("That page didn't load. Check the link."); }
+    if (Number(res.headers["content-length"] || 0) > maxBytes) { res.destroy(); throw new LinkError("That page is too big to preview."); }
+    const type = res.headers["content-type"] || "";
     const chunks = [];
     let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    for await (const value of res) {
       size += value.length;
-      if (size > maxBytes) { reader.cancel().catch(() => {}); break; }
+      if (size > maxBytes) { res.destroy(); break; }
       chunks.push(value);
     }
-    return { url: u, type: res.headers.get("content-type") || "", buf: Buffer.concat(chunks) };
+    return { url: u, type, buf: Buffer.concat(chunks) };
   }
   throw new LinkError("That link redirects too many times.");
 }
