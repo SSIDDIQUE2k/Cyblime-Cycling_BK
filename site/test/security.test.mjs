@@ -160,3 +160,14 @@ test("security headers on every page", async () => {
   for (const h of ["content-security-policy", "strict-transport-security", "x-content-type-options", "referrer-policy"]) assert.ok(r.headers.get(h), h);
   assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'none'/);
 });
+
+test("a password that is only spaces is refused", async () => {
+  const add = await call("/admin/api/people", { method: "POST", body: { name: "Wes", username: "wes", role: "editor" }, cookie: owner });
+  const temp = add.data.password;
+  const s = await call("/admin/api/login", { method: "POST", body: { username: "wes", password: temp } });
+  const spaces = await call("/admin/api/password", { method: "POST", body: { current: temp, next: "            " }, cookie: s.jar });
+  assert.equal(spaces.status, 400);
+  assert.match(spaces.data.error, /real characters/);
+  const real = await call("/admin/api/password", { method: "POST", body: { current: temp, next: "wes-real-pass-1" }, cookie: s.jar });
+  assert.equal(real.status, 200);
+});

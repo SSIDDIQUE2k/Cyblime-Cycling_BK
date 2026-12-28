@@ -48,7 +48,7 @@ body {
 img { max-width: 100%; display: block; }
 [hidden] { display: none !important; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1; margin: 0; }
-p { margin: 0 0 1em; max-width: 62ch; }
+p { margin: 0 0 1em; max-width: min(62ch, 100%); }
 
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--lane); outline-offset: 3px; border-radius: 4px; }
@@ -152,6 +152,7 @@ a { color: inherit; }
   color: var(--paint);
   text-shadow: 6px 6px 0 var(--teal), 12px 12px 0 var(--orange);
   margin-bottom: 2.25rem;
+  overflow-wrap: anywhere;
 }
 .hero-copy p { font-size: var(--step-1); line-height: 1.45; color: #dfe1dc; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 2rem; }
@@ -171,7 +172,7 @@ a { color: inherit; }
 }
 .pulse-head { display: grid; gap: 1rem; align-content: start; }
 .pulse h2 { font-size: var(--step-3); color: var(--asphalt); }
-.pulse-count { font-size: var(--step-1); font-weight: 600; margin: 0; max-width: 40ch; color: #15181b; }
+.pulse-count { font-size: var(--step-1); font-weight: 600; margin: 0; max-width: min(40ch, 100%); color: #15181b; }
 .pulse-count strong { font-family: var(--display); font-weight: 400; font-size: 1.4em; color: var(--paint); }
 
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "week rides" "links rides"; gap: 1.25rem; align-items: start; }
@@ -196,7 +197,7 @@ a { color: inherit; }
 
 .gram { background: var(--asphalt-2); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); display: grid; gap: 2rem; justify-items: start; }
 .gram h2 { font-size: var(--step-3); margin-bottom: .75rem; }
-.gram-head p { font-size: var(--step-1); margin: 0; max-width: 40ch; color: #dfe1dc; }
+.gram-head p { font-size: var(--step-1); margin: 0; max-width: min(40ch, 100%); color: #dfe1dc; }
 .gram-head a { color: var(--lane); }
 .gram-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1.5rem; width: 100%; }
 .gram-post { width: 100%; height: 560px; border: 0; border-radius: 10px; background: #fff; }
@@ -209,7 +210,7 @@ a { color: inherit; }
 
 .stories { background: var(--paint); color: var(--asphalt); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); display: grid; gap: 1.5rem; justify-items: start; border-top: 2px dashed rgba(42, 46, 51, .25); }
 .stories h2 { font-size: var(--step-3); }
-.stories-lead { font-size: var(--step-1); font-weight: 600; margin: -.5rem 0 .5rem; max-width: 34ch; }
+.stories-lead { font-size: var(--step-1); font-weight: 600; margin: -.5rem 0 .5rem; max-width: min(34ch, 100%); }
 .story-list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2rem 1.5rem; }
 .story-link { display: grid; gap: .5rem; text-decoration: none; color: inherit; }
 .story-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; background: var(--asphalt); border: 2px solid var(--asphalt); box-shadow: 5px 5px 0 var(--asphalt); margin-bottom: .5rem; }
@@ -239,7 +240,7 @@ a { color: inherit; }
 .post-video .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #c94a17; color: #fff; font: 700 var(--step-0)/1 var(--body); padding: 1rem 1.4rem; border-radius: 999px; }
 .post-body { font-size: 1.125rem; line-height: 1.65; overflow-wrap: anywhere; }
 main:focus { outline: none; }
-.post-body p { margin: 0 0 1.1em; max-width: 68ch; }
+.post-body p { margin: 0 0 1.1em; max-width: min(68ch, 100%); }
 .post-body a { color: #137786; font-weight: 600; overflow-wrap: anywhere; }
 .post-ride { margin: 0; font-size: 1.15rem; line-height: 1.5; background: #fff7e0; border-left: 6px solid var(--lane); padding: .75rem 1rem; border-radius: 6px; }
 .post-article { display: grid; gap: .5rem; padding: 1.25rem; background: #fff; color: var(--asphalt); border: 2px solid var(--asphalt); border-radius: 12px; box-shadow: 6px 6px 0 var(--asphalt); text-decoration: none; }
@@ -251,12 +252,12 @@ main:focus { outline: none; }
 
 .ride { background: var(--paint); color: var(--asphalt); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
 .ride h2 { font-size: var(--step-3); margin-bottom: 1rem; }
-.ride-lead { font-size: var(--step-1); font-weight: 600; max-width: 34ch; margin: 0 0 2.5rem; }
+.ride-lead { font-size: var(--step-1); font-weight: 600; max-width: min(34ch, 100%); margin: 0 0 2.5rem; }
 .ride-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
 .ride-steps li { counter-increment: step; }
 .ride-steps li::before { content: counter(step); display: block; font-family: var(--display); font-size: var(--step-3); line-height: 1; color: var(--orange); margin-bottom: .75rem; }
 .ride-steps h3 { font-size: var(--step-1); margin-bottom: .6rem; }
-.ride-steps p { margin: 0 0 1.25rem; max-width: 32ch; }
+.ride-steps p { margin: 0 0 1.25rem; max-width: min(32ch, 100%); }
 
 .bring { margin-top: 3rem; border-top: 2px dashed #c6c9c3; padding-top: 2rem; }
 .bring h3 { font-size: var(--step-1); margin-bottom: .35rem; }
@@ -266,11 +267,11 @@ main:focus { outline: none; }
 
 .lost { min-height: 70vh; }
 .lost h1 { font-size: var(--step-4); line-height: .95; margin-bottom: 1rem; }
-.lost-note { font-size: var(--step-1); max-width: 34ch; }
+.lost-note { font-size: var(--step-1); max-width: min(34ch, 100%); }
 
 .how { padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); }
 .how h2 { font-size: var(--step-3); margin-bottom: 1rem; }
-.how-motto { font-size: var(--step-1); font-weight: 600; max-width: 36ch; margin: 0 0 2.5rem; color: #dfe1dc; }
+.how-motto { font-size: var(--step-1); font-weight: 600; max-width: min(36ch, 100%); margin: 0 0 2.5rem; color: #dfe1dc; }
 .rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
 .rules li { border-left: 6px solid var(--grass); padding-left: 1.25rem; }
 .rules li:nth-child(2) { border-color: var(--lane); }
