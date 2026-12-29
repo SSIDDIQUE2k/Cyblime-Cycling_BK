@@ -37,6 +37,19 @@ export const dayLong = (date) => {
   return m ? fmt(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)), { month: "long", day: "numeric", year: "numeric" }) : "";
 };
 
+// "December 29, 2026 at 3:05 PM", New York time
+export const postedAt = (iso) => {
+  const d = new Date(iso || "");
+  return isNaN(d) ? "" : d.toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+};
+const nyDay = (iso) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
+// the post's own date is only worth showing when it isn't the day it was added (an event date, say)
+const dateLine = (p) => {
+  const posted = postedAt(p.added);
+  if (!posted) return dayLong(p.date);
+  return nyDay(p.added) === p.date ? `Posted ${posted}` : `${dayLong(p.date)} · Posted ${posted}`;
+};
+
 export const storyPath = (id) => `/stories/${encodeURIComponent(id)}`;
 const siteOf = (link) => { try { return new URL(link).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const isStory = (p) => !p.rideAt || p.body || p.photo || p.youtube;
@@ -80,10 +93,14 @@ export function cardHtml(p, i) {
   const media = thumb
     ? `<div class="story-media"><img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" width="640" height="400">${kind ? `<span class="story-tag">${kind}</span>` : ""}</div>`
     : `<div class="story-media story-cover${rotw ? " cover-rotw" : ext ? " cover-article" : p.rideAt ? " cover-ride" : ""}" aria-hidden="true"><span>${rotw ? "Rider of the week" : ext ? "Article" : p.rideAt ? "Ride" : "Club news"}</span></div>`;
-  const date = p.rideAt ? `Ride · ${rideShort(p.rideAt)}` : dayLong(p.date) + (ext ? ` · from ${p.linkSite || siteOf(p.link)}` : "");
+  const date = p.rideAt ? `Ride · ${rideShort(p.rideAt)}${p.added ? ` · Posted ${postedAt(p.added)}` : ""}` : dateLine(p) + (ext ? ` · from ${p.linkSite || siteOf(p.link)}` : "");
   const text = (p.body || p.linkDesc || "").replace(/\s+/g, " ").trim();
   const ex = text ? `<p>${esc(text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, "")}…` : text)}</p>` : "";
-  return `<li class="story${i === 0 ? " story-first" : ""}"${i >= PAGE ? " hidden" : ""}><a class="story-link" href="${esc(href)}"${ext ? ' rel="noopener noreferrer"' : ""}>${media}<time datetime="${esc(p.date)}">${esc(date)}</time><h3>${esc(p.title)}</h3>${ex}</a></li>`;
+  return `<li class="story${i === 0 ? " story-first" : ""}"${i >= PAGE ? " hidden" : ""}><a class="story-link" href="${esc(href)}"${ext ? ' rel="noopener noreferrer"' : ""}>${media}<time datetime="${esc(p.added || p.date)}">${esc(date)}</time><h3>${esc(p.title)}</h3>${ex}</a></li>`;
+}
+
+export function videoHtml(p, i) {
+  return `<li class="video"${i >= PAGE ? " hidden" : ""}><div class="post-video"><button type="button" data-yt="${esc(p.youtube)}" aria-label="Play video: ${esc(p.title)}"><img src="https://i.ytimg.com/vi/${esc(p.youtube)}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="play">Play</span></button></div><h3><a href="${esc(storyPath(p.id))}">${esc(p.title)}</a></h3>${p.added ? `<time datetime="${esc(p.added)}">Posted ${esc(postedAt(p.added))}</time>` : ""}</li>`;
 }
 
 async function gramConfigured() {
@@ -112,6 +129,14 @@ export async function renderHome(base) {
       .replace("<!--NEWS_TITLE-->", esc(stories[0].title));
   } else {
     html = html.replace("<!--STORIES-->", "").replace("<!--NEWS_ID-->", "").replace("<!--NEWS_HREF-->", "/").replace("<!--NEWS_TITLE-->", "");
+  }
+  const videos = posts.filter((p) => p.youtube);
+  html = html.replace("<!--VIDEOS-->", videos.map(videoHtml).join(""));
+  if (videos.length) {
+    html = html
+      .replace('id="videos" aria-labelledby="videos-title" hidden', 'id="videos" aria-labelledby="videos-title"')
+      .replace('id="nav-videos" hidden', 'id="nav-videos"')
+      .replace('id="videos-more" type="button" hidden', `id="videos-more" type="button"${videos.length > PAGE ? "" : " hidden"}`);
   }
   if (await gramConfigured()) {
     html = html
@@ -161,7 +186,7 @@ export async function renderStory(id, base) {
   }
   const url = `${base}${storyPath(post.id)}`;
   const image = post.photo ? `${base}${post.photo}` : post.youtube ? `https://i.ytimg.com/vi/${post.youtube}/hqdefault.jpg` : `${base}/img/og.png`;
-  const bits = [`      <time datetime="${esc(post.date)}">${esc(dayLong(post.date))}</time>`, `      <h1>${esc(post.title)}</h1>`];
+  const bits = [`      <time datetime="${esc(post.added || post.date)}">${esc(dateLine(post))}</time>`, `      <h1>${esc(post.title)}</h1>`];
   if (post.rideAt) bits.push(`      <p class="post-ride"><strong>${esc(rideLong(post.rideAt))}</strong>${post.rideWhere ? `<br>Meet at ${esc(post.rideWhere)}` : ""}</p>`);
   if (post.youtube) bits.push(`      <div class="post-video"><button type="button" data-yt="${esc(post.youtube)}" aria-label="Play video: ${esc(post.title)}"><img src="https://i.ytimg.com/vi/${esc(post.youtube)}/hqdefault.jpg" alt="" width="480" height="360"><span class="play">Play video</span></button></div>`);
   if (post.photo) bits.push(`      <img class="post-photo" src="${esc(post.photo)}" alt="${esc(post.photoAlt)}">`);

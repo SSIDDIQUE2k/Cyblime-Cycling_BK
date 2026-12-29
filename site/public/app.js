@@ -124,6 +124,28 @@ function shuffleElfsight(box) {
   $("nav-stories").setAttribute("aria-label", "Stories, new story");
 })();
 
+(function videos() {
+  const list = $("video-list"), more = $("videos-more");
+  if (!list) return;
+  // nothing loads from YouTube's player until someone presses play
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-yt]");
+    if (!btn) return;
+    const f = document.createElement("iframe");
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(btn.dataset.yt)}?autoplay=1&rel=0`;
+    f.title = btn.getAttribute("aria-label").replace(/^Play video: /, "");
+    f.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    btn.replaceWith(f);
+    f.focus();
+  });
+  if (more) more.addEventListener("click", () => {
+    const rest = [...list.querySelectorAll("li[hidden]")];
+    rest.slice(0, 6).forEach((li) => (li.hidden = false));
+    more.hidden = rest.length <= 6;
+  });
+})();
+
 (function road() {
   const root = document.documentElement;
   let queued = false;

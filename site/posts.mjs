@@ -34,11 +34,15 @@ async function save(list) {
   cache = list;
 }
 
-const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null, link: p.link || null, linkSite: p.linkSite || "", linkDesc: p.linkDesc || "", rideAt: p.rideAt || null, rideWhere: p.rideWhere || "" });
+// when the post was first added (posts saved before this existed fall back to their last save)
+const addedAt = (p) => p.created || p.updated || "";
+const newestFirst = (a, b) => addedAt(b).localeCompare(addedAt(a)) || (b.date || "").localeCompare(a.date || "");
+
+const publicPost = (p) => ({ id: p.id, title: p.title, date: p.date, body: p.body, photo: p.photo || null, photoAlt: p.photoAlt || "", youtube: p.youtube || null, link: p.link || null, linkSite: p.linkSite || "", linkDesc: p.linkDesc || "", rideAt: p.rideAt || null, rideWhere: p.rideWhere || "", added: addedAt(p) });
 
 export async function publishedPosts() {
   const list = await load();
-  return list.filter((p) => !p.draft).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(publicPost);
+  return list.filter((p) => !p.draft).sort(newestFirst).map(publicPost);
 }
 
 export function youtubeId(input) {
@@ -368,7 +372,7 @@ export async function handlePosts(req, res, url, send) {
 
     if (path === "/admin/api/posts" && req.method === "GET") {
       const list = await load();
-      json(200, { posts: [...list].sort((a, b) => (b.date || "").localeCompare(a.date || "")) });
+      json(200, { posts: [...list].sort(newestFirst) });
       return true;
     }
 
@@ -426,6 +430,7 @@ export async function handlePosts(req, res, url, send) {
         author: old ? old.author || "" : user.name,
         editedBy: user.name,
         updated: new Date().toISOString(),
+        created: old && !old.draft ? old.created || old.updated : new Date().toISOString(),
       };
       if (old) list[i] = post; else list.push(post);
       await save(list);

@@ -48,7 +48,7 @@ test("a normal post saves only the fields the server builds", async () => {
   const res = await send("/admin/api/posts", { method: "POST", body: { title: "Ride recap", body: "Good loop.", draft: false } });
   assert.equal(res.status, 200);
   const [post] = saved();
-  assert.deepEqual(Object.keys(post).sort(), ["author", "body", "date", "draft", "editedBy", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "updated", "youtube"]);
+  assert.deepEqual(Object.keys(post).sort(), ["author", "body", "created", "date", "draft", "editedBy", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "updated", "youtube"]);
 });
 
 test("extra fields like isAdmin and role are refused and nothing is saved", async () => {
@@ -107,7 +107,7 @@ test("without signing in, or from another site, nothing can be posted", async ()
 test("the public feed shows only public fields", async () => {
   const { posts } = await (await fetch(BASE + "/api/posts")).json();
   assert.ok(posts.length >= 1);
-  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["body", "date", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "youtube"]);
+  for (const p of posts) assert.deepEqual(Object.keys(p).sort(), ["added", "body", "date", "id", "link", "linkDesc", "linkSite", "photo", "photoAlt", "rideAt", "rideWhere", "title", "youtube"]);
 });
 
 test("article previews refuse private and local addresses", async () => {
