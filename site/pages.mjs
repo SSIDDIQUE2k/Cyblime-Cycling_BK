@@ -116,19 +116,19 @@ export async function renderHome(base) {
   let html = await template("index.html");
   const posts = await publishedPosts();
   const feed = await getRides();
-  const stories = posts.filter(isStory);
+  const all = posts.filter(isStory); // newest of anything, for the "new story" notice
+  const stories = all.filter((p) => !p.youtube); // videos have their own section
   html = html.replace("<!--NEXT_RIDE-->", nextRideHtml(upcomingRides(posts, feed)));
+  html = html
+    .replace("<!--STORIES-->", stories.map(cardHtml).join(""))
+    .replace("<!--NEWS_ID-->", esc(all[0]?.id ?? ""))
+    .replace("<!--NEWS_HREF-->", all.length ? esc(storyPath(all[0].id)) : "/")
+    .replace("<!--NEWS_TITLE-->", esc(all[0]?.title ?? ""));
   if (stories.length) {
     html = html
-      .replace("<!--STORIES-->", stories.map(cardHtml).join(""))
       .replace('id="stories" aria-labelledby="stories-title" hidden', 'id="stories" aria-labelledby="stories-title"')
       .replace('id="nav-stories" hidden', 'id="nav-stories"')
-      .replace('id="stories-more" type="button" hidden', `id="stories-more" type="button"${stories.length > PAGE ? "" : " hidden"}`)
-      .replace("<!--NEWS_ID-->", esc(stories[0].id))
-      .replace("<!--NEWS_HREF-->", esc(storyPath(stories[0].id)))
-      .replace("<!--NEWS_TITLE-->", esc(stories[0].title));
-  } else {
-    html = html.replace("<!--STORIES-->", "").replace("<!--NEWS_ID-->", "").replace("<!--NEWS_HREF-->", "/").replace("<!--NEWS_TITLE-->", "");
+      .replace('id="stories-more" type="button" hidden', `id="stories-more" type="button"${stories.length > PAGE ? "" : " hidden"}`);
   }
   const videos = posts.filter((p) => p.youtube);
   html = html.replace("<!--VIDEOS-->", videos.map(videoHtml).join(""));
