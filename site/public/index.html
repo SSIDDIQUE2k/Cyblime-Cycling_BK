@@ -39,8 +39,13 @@
     <nav aria-label="Main" id="main-nav">
       <a href="#ride">Ride with us</a>
       <a href="#pulse">The club</a>
-      <a href="#stories" id="nav-stories" hidden>Stories</a>
-      <a href="#videos" id="nav-videos" hidden>Videos</a>
+      <details class="nav-group" id="nav-group" hidden>
+        <summary>Stories</summary>
+        <div class="nav-sub">
+          <a href="#stories" id="nav-stories" hidden>Articles</a>
+          <a href="#videos" id="nav-videos" hidden>Videos</a>
+        </div>
+      </details>
       <a href="#photos" id="nav-photos" hidden>Photos</a>
       <a href="#how">How we ride</a>
       <a href="/sprint">Sprint</a>

@@ -127,6 +127,15 @@ a { color: inherit; }
 .menu-btn { display: none; }
 .top nav a { text-decoration: none; font-weight: 600; font-size: var(--step--1); }
 .top nav a:hover { color: var(--lane); }
+.nav-group { position: relative; }
+.nav-group summary { list-style: none; cursor: pointer; font-weight: 600; font-size: var(--step--1); }
+.nav-group summary::-webkit-details-marker { display: none; }
+.nav-group summary::before { content: ""; float: right; margin: .45em 0 0 .45em; border: 4px solid transparent; border-top-color: currentColor; }
+.nav-group summary:hover { color: var(--lane); }
+.nav-group:has(.nav-new) > summary::after { content: ""; display: inline-block; vertical-align: super; margin-left: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.nav-sub { position: absolute; top: calc(100% + .6rem); left: -1rem; z-index: 30; display: grid; min-width: 10rem; padding: .35rem 0; background: var(--asphalt); border: 1px solid rgba(247,247,242,.2); border-radius: 10px; }
+.top nav .nav-sub a { padding: .6rem 1rem; }
+.top nav .nav-sub a[hidden] { display: none; }
 .top .nav-join { text-decoration: none; font-weight: 600; font-size: var(--step--1); color: #fff; background: #c94a17; padding: .55rem 1rem; border-radius: 999px; }
 .top .nav-join:hover { color: #fff; background: #a83c12; }
 
@@ -309,6 +318,9 @@ main:focus { outline: none; }
   .has-menu .top.menu-open nav a { font-size: 1.15rem; padding: .85rem 0; border-bottom: 1px solid rgba(247,247,242,.1); }
   .has-menu .top.menu-open nav a[hidden] { display: none; }
   .has-menu .nav-join { margin-left: auto; }
+  .has-menu .top.menu-open .nav-group summary { font-size: 1.15rem; padding: .85rem 0; border-bottom: 1px solid rgba(247,247,242,.1); }
+  .has-menu .nav-sub { position: static; border: 0; padding: 0 0 0 1.25rem; background: none; }
+  .has-menu .top.menu-open nav .nav-sub a { padding: .7rem 0; font-size: 1.05rem; }
   .menu-btn { order: 2; display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .45rem .8rem; background: transparent; color: var(--paint); border: 2px solid rgba(247,247,242,.4); border-radius: 999px; font: 700 .95rem var(--body); cursor: pointer; }
   .menu-btn:hover { border-color: var(--lane); }
   .menu-btn[hidden] { display: none; }

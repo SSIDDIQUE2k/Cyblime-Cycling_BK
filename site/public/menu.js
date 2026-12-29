@@ -2,6 +2,19 @@
   const btn = document.getElementById("menu-btn");
   const nav = document.getElementById("main-nav");
   const top = document.querySelector(".top");
+  // the Stories sub-menu closes after a pick, a click elsewhere or Escape
+  const group = document.getElementById("nav-group");
+  if (group) {
+    document.addEventListener("click", (e) => {
+      if (!group.contains(e.target) || e.target.closest("a")) group.open = false;
+    });
+    group.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !group.open) return;
+      e.stopPropagation();
+      group.open = false;
+      group.querySelector("summary").focus();
+    });
+  }
   if (!btn || !nav || !top) return;
   const small = matchMedia("(max-width: 900px)");
   document.documentElement.classList.add("has-menu");

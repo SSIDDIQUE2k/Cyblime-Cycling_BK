@@ -121,7 +121,7 @@ function shuffleElfsight(box) {
   addEventListener("scroll", reveal, { passive: true });
   reveal();
   $("nav-stories").classList.add("nav-new");
-  $("nav-stories").setAttribute("aria-label", "Stories, new story");
+  $("nav-stories").setAttribute("aria-label", "Articles, new story");
 })();
 
 (function videos() {

@@ -124,6 +124,7 @@ export async function renderHome(base) {
     .replace("<!--NEWS_ID-->", esc(all[0]?.id ?? ""))
     .replace("<!--NEWS_HREF-->", all.length ? esc(storyPath(all[0].id)) : "/")
     .replace("<!--NEWS_TITLE-->", esc(all[0]?.title ?? ""));
+  if (all.length) html = html.replace('id="nav-group" hidden', 'id="nav-group"');
   if (stories.length) {
     html = html
       .replace('id="stories" aria-labelledby="stories-title" hidden', 'id="stories" aria-labelledby="stories-title"')
