@@ -154,7 +154,7 @@ a { color: inherit; }
   background: repeating-linear-gradient(to bottom, var(--lane) 0 34px, transparent 34px 64px);
   opacity: .35;
 }
-.hero-copy { position: relative; }
+.hero-copy { position: relative; container-type: inline-size; }
 .hero h1 {
   font-size: var(--step-4);
   letter-spacing: .01em;
@@ -163,6 +163,8 @@ a { color: inherit; }
   margin-bottom: 2.25rem;
   overflow-wrap: anywhere;
 }
+/* the longest word, "Brooklyn", has to fit its column on one line */
+.hero h1 { font-size: min(var(--step-4), 15.5cqi); }
 .hero-copy p { font-size: var(--step-1); line-height: 1.45; color: #dfe1dc; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 2rem; }
 
@@ -203,6 +205,8 @@ a { color: inherit; }
 .tiles li:nth-child(2) .tile { background: #c94a17; color: #fff; }
 .tile-k { font-family: var(--display); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1; overflow-wrap: anywhere; }
 .tile-t { font-weight: 600; }
+.board-links li { container-type: inline-size; }
+.board-links .tile-k { font-size: min(2rem, 9.6cqi); }
 
 .gram { background: var(--asphalt-2); padding: clamp(3rem, 7vw, 5.5rem) var(--gutter); display: grid; gap: 2rem; justify-items: start; }
 .gram h2 { font-size: var(--step-3); margin-bottom: .75rem; }
